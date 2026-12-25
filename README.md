@@ -4,13 +4,15 @@
 
 **Put only your browser on a WireGuard VPN and leave the rest of your computer alone.**
 
-WireGuardExt sends your browser's traffic through your own WireGuard server, while your games and other apps keep their normal connection. It works in Chrome, Brave, Edge and other Chromium browsers, and needs no administrator rights.
+WireGuardExt sends your browser's traffic through your own WireGuard server, while your games and other apps keep their normal connection. It works in Chrome, Brave, Edge and other Chromium browsers.
 
 - **Connects by itself** when you open the browser.
 - **Blocks pages until the VPN is up**, if you want, then reloads the ones that failed.
 - **Keeps several VPN profiles** to choose from, with `.conf` import.
 - **Goes back to your normal connection** with one press of Disconnect.
 - **Shows what is happening**: status, server and connection time.
+
+**It needs a small helper program on your computer.** Browsers do not let an extension open a WireGuard connection by itself, so the extension has the buttons and the helper (the "host", `wireguardext-host.exe` on Windows) makes the connection. You install it once, without administrator rights, and the browser starts it when the VPN needs it. See [Installing this version](#installing-this-version).
 
 It uses [wireproxy](https://github.com/windtf/wireproxy), a **user-space** WireGuard client (no root, no network interface), which the extension controls through a *native messaging host* written in Go.
 
@@ -86,7 +88,7 @@ that the local proxy is running.
 
 2. Open `chrome://extensions` (`brave://extensions` in Brave), turn on **Developer mode**, click **Load unpacked** and select the extracted folder. If you have the original WireGuardExt from the Chrome Web Store, remove it first: both use the same ID. Removing it deletes its saved profiles, so export them before.
 
-3. Install the host, the small program that runs the VPN connection:
+3. Install the host, the helper program that makes the VPN connection:
 
    ```powershell
    # Windows (PowerShell)

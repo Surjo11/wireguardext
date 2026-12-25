@@ -1,5 +1,7 @@
 WireGuardExt sends only your browser's traffic through a WireGuard VPN and leaves the rest of your computer alone. This is a fork of [yoprogramo/wireguardext](https://github.com/yoprogramo/wireguardext), based on its version 0.2.8.
 
+**It needs a small helper program on your computer.** Browsers do not let an extension open a WireGuard connection by itself, so the extension has the buttons and the helper (the "host", `wireguardext-host.exe` on Windows) makes the connection. You install it once, without administrator rights, and the browser starts it when the VPN needs it.
+
 ## What this version adds to the original
 
 - **Auto-connect:** your last used profile connects when the browser opens.
@@ -15,7 +17,7 @@ You need a WireGuard server or a `.conf` file from your VPN provider, and Chrome
 
 1. Download `wireguardext-extension-v….zip` below and extract it to a folder you will keep.
 2. Open `chrome://extensions` (`brave://extensions` in Brave), turn on **Developer mode**, click **Load unpacked** and select that folder.
-3. Install the host, the small program that runs the VPN connection. On Windows, open PowerShell and run:
+3. Install the host, the helper program that makes the VPN connection. On Windows, open PowerShell and run:
 
    ```powershell
    irm https://raw.githubusercontent.com/Surjo11/wireguardext/main/docs/install.ps1 | iex
