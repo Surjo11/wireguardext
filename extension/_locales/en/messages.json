@@ -37,19 +37,90 @@
     "message": "Disconnect"
   },
   "btn_retry": {
-    "message": "Retry"
+    "message": "Try again"
   },
   "btn_configure": {
     "message": "Configure profiles",
     "description": "Footer link to the options page."
   },
-  "meta_socks": {
-    "message": "SOCKS5: 127.0.0.1:$port$",
-    "description": "Local proxy address shown when connected.",
+  "btn_cancel": {
+    "message": "Cancel"
+  },
+  "btn_use_normal": {
+    "message": "Use normal connection"
+  },
+  "popup_profile": {
+    "message": "Profile"
+  },
+  "row_connected_for": {
+    "message": "Connected for"
+  },
+  "row_server": {
+    "message": "Server"
+  },
+  "row_local_proxy": {
+    "message": "Local proxy"
+  },
+  "auto_connect": {
+    "message": "Auto-connect"
+  },
+  "auto_connect_hint": {
+    "message": "Connect the last used profile when the browser opens"
+  },
+  "block_until_connected": {
+    "message": "Block until connected"
+  },
+  "block_until_connected_hint": {
+    "message": "When the browser opens, hold pages until the VPN connects. Needs Auto-connect."
+  },
+  "duration_under_minute": {
+    "message": "Under 1 min"
+  },
+  "duration_minutes": {
+    "message": "$min$ min",
     "placeholders": {
-      "port": {
-        "content": "$1",
-        "example": "51820"
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "duration_hours": {
+    "message": "$hours$ h $min$ min",
+    "placeholders": {
+      "hours": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      }
+    }
+  },
+  "note_off": {
+    "message": "This browser is using your normal connection."
+  },
+  "note_connecting_blocked": {
+    "message": "Pages are paused until the VPN connects."
+  },
+  "warn_blocked": {
+    "message": "Pages stay blocked until you choose."
+  },
+  "warn_normal": {
+    "message": "You are on your normal connection."
+  },
+  "fail_no_response": {
+    "message": "The VPN server did not respond."
+  },
+  "fail_lost": {
+    "message": "The VPN connection was lost."
+  },
+  "fail_host_missing": {
+    "message": "The host component is not installed."
+  },
+  "fail_other": {
+    "message": "Could not connect: $msg$",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
       }
     }
   },
@@ -196,9 +267,6 @@
   },
   "field_keepalive": {
     "message": "Keepalive"
-  },
-  "btn_cancel": {
-    "message": "Cancel"
   },
   "btn_save": {
     "message": "Save"

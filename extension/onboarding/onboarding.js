@@ -74,7 +74,7 @@ btnCheck.addEventListener("click", async () => {
   statusMsg.className = "status checking";
   statusMsg.textContent = t("onboarding_status_checking");
   try {
-    const status = await sendCommand("getStatus");
+    const status = await sendCommand("checkHost");
     if (status.hostMissing) {
       statusMsg.className = "status missing";
       statusMsg.textContent = t("onboarding_status_missing");

@@ -32,9 +32,10 @@ Para ello usa [wireproxy](https://github.com/windtf/wireproxy), un cliente WireG
 
 Solo el navegador pasa por la VPN; el resto de las conexiones del sistema quedan intactas.
 
-El icono de la barra del navegador es verde cuando el proxy VPN está activo y
-rojo cuando está desconectado o no se puede confirmar su estado. El color no
-verifica que se haya completado una negociación WireGuard con el servidor.
+El icono de la barra del navegador es verde cuando la VPN está conectada y rojo
+cuando no; si la conexión falla, lleva además un aviso «!». Con el host 0.3.0 o
+posterior, «conectado» significa que el servidor WireGuard ha respondido. Con un
+host anterior solo significa que el proxy local está en marcha.
 
 ## Requisitos
 
@@ -184,6 +185,15 @@ wireguardext-host install
    - **Clave pública del peer**, **Endpoint** (`host:puerto`), **AllowedIPs** (`0.0.0.0/0` para todo).
 4. Pulsa el icono de la extensión → selecciona el perfil → **Conectar**.
 5. Verifica en `https://ifconfig.me` que tu IP cambió.
+
+### Conexión automática y bloqueo
+
+El popup tiene dos interruptores:
+
+- **Conexión automática** (activada por defecto): al abrir el navegador se conecta el último perfil usado. Si falla, el icono y el popup lo avisan. Tras pulsar **Desconectar** no se vuelve a conectar hasta la próxima vez que abras el navegador.
+- **Bloquear hasta conectar** (desactivado por defecto, requiere el anterior): al abrir el navegador, las páginas no cargan hasta que la VPN conecta, y las que fallaron se recargan solas. Si la VPN falla, siguen bloqueadas hasta que elijas **Reintentar** o **Usar conexión normal**.
+
+El bloqueo necesita el host 0.3.0 o posterior. Con uno anterior, si cerraste el navegador estando desconectado, las primeras pestañas pueden cargar por la conexión normal al abrirlo de nuevo.
 
 ## Solución de problemas
 

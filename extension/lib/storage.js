@@ -1,20 +1,26 @@
-// storage.js — Wrapper sobre chrome.storage.local para perfiles VPN y estado.
+// storage.js — Wrapper sobre chrome.storage para perfiles VPN, ajustes y conexión.
 //
-// Dos claves:
+// En storage.local (persistente):
 //   "profiles" → array de objetos Profile
-//   "state"    → { activeProfileId, proxyPort, connected }
+//   "settings" → { autoConnect, blockUntilConnected, lastProfileId }
+// En storage.session (se vacía al cerrar el navegador):
+//   "connection"  → { phase, profileId, server, socksPort, since, blocked, error }
+//   "blockedTabs" → ids de las pestañas que fallaron mientras se bloqueaba
 //
 // Un Profile tiene la forma:
 //   { id, name, interface: {privateKey, address, dns, mtu},
 //     peer: {publicKey, endpoint, allowedIPs, presharedKey, persistentKeepalive} }
 
 const KEY_PROFILES = "profiles";
-const KEY_STATE = "state";
+const KEY_SETTINGS = "settings";
+const KEY_LEGACY_STATE = "state";
+const KEY_CONNECTION = "connection";
+const KEY_BLOCKED_TABS = "blockedTabs";
 
-const DEFAULT_STATE = {
-  activeProfileId: null,
-  proxyPort: null,
-  connected: false,
+const DEFAULT_SETTINGS = {
+  autoConnect: true,
+  blockUntilConnected: false,
+  lastProfileId: null,
 };
 
 /** Genera un UUID v4 sin dependencias. */
@@ -76,27 +82,64 @@ export async function updateProfile(profile) {
   return true;
 }
 
-/** Elimina un perfil por id. Si era el activo, limpia la selección. */
+/** Elimina un perfil por id. */
 export async function deleteProfile(id) {
   const profiles = await getProfiles();
   const next = profiles.filter((p) => p.id !== id);
   await set(KEY_PROFILES, next);
-  const state = await getState();
-  if (state.activeProfileId === id) {
-    await setState({ ...state, activeProfileId: null });
+}
+
+// --- Ajustes ---
+
+/** Obtiene los ajustes de conexión automática. */
+export async function getSettings() {
+  const settings = { ...DEFAULT_SETTINGS, ...(await get(KEY_SETTINGS, {})) };
+  if (!settings.lastProfileId) {
+    // Hasta la 0.2.x el último perfil vivía en "state" mientras estaba conectado.
+    settings.lastProfileId = (await get(KEY_LEGACY_STATE, null))?.activeProfileId ?? null;
   }
+  return settings;
 }
 
-// --- Estado activo ---
-
-/** Obtiene el estado de conexión actual. */
-export async function getState() {
-  const state = await get(KEY_STATE, null);
-  return { ...DEFAULT_STATE, ...(state ?? {}) };
+/** Fusiona los ajustes con los campos proporcionados y devuelve el resultado. */
+export async function setSettings(patch) {
+  const next = { ...(await getSettings()), ...patch };
+  await set(KEY_SETTINGS, next);
+  return next;
 }
 
-/** Fusiona el estado con los campos proporcionados. */
-export async function setState(patch) {
-  const current = await getState();
-  await set(KEY_STATE, { ...current, ...patch });
+/** Perfil que se conecta al abrir el navegador: el último usado o el primero. */
+export async function getStartupProfile() {
+  const { lastProfileId } = await getSettings();
+  const profiles = await getProfiles();
+  return profiles.find((p) => p.id === lastProfileId) ?? profiles[0] ?? null;
+}
+
+// --- Conexión de esta sesión del navegador ---
+//
+// chrome.storage.session sobrevive a la muerte del service worker, pero se vacía
+// al cerrar el navegador o recargar la extensión. Que no haya nada guardado es
+// la señal de que el navegador se acaba de abrir.
+
+export async function getConnection() {
+  return (await chrome.storage.session.get(KEY_CONNECTION))[KEY_CONNECTION] ?? null;
+}
+
+export function setConnection(connection) {
+  return chrome.storage.session.set({ [KEY_CONNECTION]: connection });
+}
+
+export async function getBlockedTabs() {
+  return (await chrome.storage.session.get(KEY_BLOCKED_TABS))[KEY_BLOCKED_TABS] ?? [];
+}
+
+export function setBlockedTabs(tabIds) {
+  return chrome.storage.session.set({ [KEY_BLOCKED_TABS]: tabIds });
+}
+
+/** Avisa de cada cambio de la conexión. */
+export function onConnectionChanged(cb) {
+  chrome.storage.session.onChanged.addListener((changes) => {
+    if (changes[KEY_CONNECTION]?.newValue) cb(changes[KEY_CONNECTION].newValue);
+  });
 }

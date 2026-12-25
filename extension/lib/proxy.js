@@ -3,27 +3,8 @@
 // Usamos "fixed_servers" con esquema "socks5" para que la resolución DNS se haga
 // a través del túnel (evita fugas de DNS). Cuando se desconecta, volvemos a "direct".
 
-/**
- * Configura el proxy del navegador para que enrute todo por un SOCKS5 local.
- * @param {number} port Puerto donde wireproxy escucha SOCKS5 (127.0.0.1).
- * @returns {Promise<void>}
- */
-export function applyProxy(port) {
+function setProxy(value) {
   return new Promise((resolve, reject) => {
-    const value = {
-      mode: "fixed_servers",
-      rules: {
-        singleProxy: {
-          scheme: "socks5",
-          host: "127.0.0.1",
-          port: port,
-        },
-        // bypassList vacío = todo pasa por el proxy, incluido localhost
-        // (wireproxy escucha en 127.0.0.1, no hay riesgo de bucle porque
-        // el proxy mismo es el listener, no una URL).
-        bypassList: [],
-      },
-    };
     chrome.proxy.settings.set({ value, scope: "regular" }, () => {
       if (chrome.runtime.lastError) {
         reject(new Error(chrome.runtime.lastError.message));
@@ -35,19 +16,39 @@ export function applyProxy(port) {
 }
 
 /**
+ * Configura el proxy del navegador para que enrute todo por un SOCKS5 local.
+ * @param {number} port Puerto donde wireproxy escucha SOCKS5 (127.0.0.1).
+ * @returns {Promise<void>}
+ */
+export function applyProxy(port) {
+  return setProxy({
+    mode: "fixed_servers",
+    rules: {
+      singleProxy: { scheme: "socks5", host: "127.0.0.1", port },
+      // bypassList vacío = todo pasa por el proxy, incluido localhost
+      // (wireproxy escucha en 127.0.0.1, no hay riesgo de bucle porque
+      // el proxy mismo es el listener, no una URL).
+      bypassList: [],
+    },
+  });
+}
+
+/**
+ * Aplica un PAC obligatorio: si no se puede descargar, Chrome no deja salir
+ * nada en lugar de recurrir a la conexión directa.
+ * @param {string} url
+ * @returns {Promise<void>}
+ */
+export function applyPac(url) {
+  return setProxy({ mode: "pac_script", pacScript: { url, mandatory: true } });
+}
+
+/**
  * Desactiva el proxy: el navegador vuelve a conexión directa.
  * @returns {Promise<void>}
  */
 export function clearProxy() {
-  return new Promise((resolve, reject) => {
-    chrome.proxy.settings.set({ value: { mode: "direct" }, scope: "regular" }, () => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-      } else {
-        resolve();
-      }
-    });
-  });
+  return setProxy({ mode: "direct" });
 }
 
 /**

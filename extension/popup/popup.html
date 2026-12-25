@@ -2,34 +2,48 @@
 <html>
 <head>
   <meta charset="UTF-8" />
+  <meta name="color-scheme" content="light dark" />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <header class="header">
     <h1 data-i18n="popup_title">WireGuardExt</h1>
-    <div id="status-badge" class="badge badge-off" data-i18n="status_disconnected">Disconnected</div>
+    <span id="status" class="status" role="status"></span>
   </header>
 
-  <div class="body">
-    <label class="field-label" for="profile-select" data-i18n="profiles">Profile</label>
-    <select id="profile-select" class="select"></select>
+  <dl id="details" class="details" hidden>
+    <div><dt data-i18n="row_connected_for">Connected for</dt><dd id="connected-for"></dd></div>
+    <div><dt data-i18n="row_server">Server</dt><dd id="server"></dd></div>
+    <div><dt data-i18n="row_local_proxy">Local proxy</dt><dd id="local-proxy"></dd></div>
+  </dl>
+  <p id="note" class="note" hidden></p>
+  <div id="warning" class="warning" role="alert" hidden>
+    <strong id="warning-reason"></strong>
+    <span id="warning-effect"></span>
+  </div>
 
-    <button id="btn-toggle" class="btn-toggle" disabled>
-      <span class="dot"></span>
-      <span class="label" data-i18n="btn_connect">Connect</span>
-    </button>
+  <!-- Host nativo no instalado: hay que instalar el componente aparte. -->
+  <div id="host-missing" class="host-missing" hidden>
+    <strong data-i18n="host_missing_title">Host component not installed</strong>
+    <p data-i18n="host_missing_desc">WireGuardExt needs a small companion app to route traffic. Install it, then reload this popup.</p>
+    <button id="btn-install-host" class="link" data-i18n="host_missing_cta">Install the host component</button>
+  </div>
 
-    <div id="meta" class="meta hidden"></div>
+  <label class="field-label" for="profile-select" data-i18n="popup_profile">Profile</label>
+  <select id="profile-select" class="select"></select>
 
-    <div id="error" class="error hidden"></div>
+  <button id="btn-toggle" class="btn" disabled></button>
+  <button id="btn-normal" class="btn" data-i18n="btn_use_normal" hidden>Use normal connection</button>
 
-    <!-- Estado: host nativo no instalado. Se muestra cuando el primer ping
-         falla; el usuario debe instalar el componente host aparte. -->
-    <div id="host-missing" class="host-missing hidden">
-      <p class="host-missing-title" data-i18n="host_missing_title">Host component not installed</p>
-      <p class="host-missing-desc" data-i18n="host_missing_desc">WireGuardExt needs a small companion app to route traffic. Install it, then reload this popup.</p>
-      <button id="btn-install-host" class="btn btn-primary" data-i18n="host_missing_cta">Install the host component</button>
-    </div>
+  <div class="switches">
+    <label data-i18n-title="auto_connect_hint">
+      <span data-i18n="auto_connect">Auto-connect</span>
+      <input id="auto-connect" type="checkbox" />
+    </label>
+    <label data-i18n-title="block_until_connected_hint">
+      <span data-i18n="block_until_connected">Block until connected</span>
+      <input id="block-until-connected" type="checkbox" />
+    </label>
   </div>
 
   <footer class="footer">

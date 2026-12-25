@@ -11,6 +11,7 @@ import (
 
 	socks5 "github.com/things-go/go-socks5"
 	wp "github.com/windtf/wireproxy"
+	"golang.zx2c4.com/wireguard/device"
 )
 
 // wireproxyManager controla el ciclo de vida de un único túnel wireproxy.
@@ -69,6 +70,10 @@ func (m *wireproxyManager) Start(p *Profile, socksPort int) (int, error) {
 		_ = server.Serve(ln) // devuelve error al cerrar el listener; lo ignoramos
 	}()
 
+	// WireGuard no negocia hasta que hay tráfico. Forzamos el primer handshake para
+	// que Handshake() pueda confirmar que el servidor responde.
+	requestHandshake(vt.Dev, conf.Device.Peers[0].PublicKey)
+
 	m.vt = vt
 	m.active = p
 	m.socksLn = ln
@@ -121,6 +126,38 @@ func (m *wireproxyManager) Status() (running bool, socksPort int, profileName st
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.vt != nil, m.socksPort, profileNameOf(m.active)
+}
+
+// Handshake indica si el servidor WireGuard ya ha respondido: "done" si se ha
+// completado alguna negociación, "pending" si aún no, "" si no hay túnel.
+func (m *wireproxyManager) Handshake() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.vt == nil {
+		return ""
+	}
+	state, err := m.vt.Dev.IpcGet()
+	if err != nil {
+		return "pending"
+	}
+	for _, line := range strings.Split(state, "\n") {
+		if secs, ok := strings.CutPrefix(line, "last_handshake_time_sec="); ok && secs != "0" {
+			return "done"
+		}
+	}
+	return "pending"
+}
+
+// requestHandshake inicia la negociación con el peer sin esperar a que haya
+// tráfico. Es best effort: wireguard-go reintenta por su cuenta cada 5 s.
+func requestHandshake(dev *device.Device, publicKeyHex string) {
+	var key device.NoisePublicKey
+	if err := key.FromHex(publicKeyHex); err != nil {
+		return
+	}
+	if peer := dev.LookupPeer(key); peer != nil {
+		_ = peer.SendHandshakeInitiation(false)
+	}
 }
 
 func profileNameOf(p *Profile) string {

@@ -16,7 +16,7 @@ const HOST_NAME = "com.wireguardext.host";
 // Estado interno del módulo.
 let port = null;
 let connected = false;
-let reconnecting = false;
+let reconnectTimer = null;
 let reconnectAttempts = 0;
 let connectionError;
 // Chrome informa de un registro ausente a través de onDisconnect.
@@ -31,7 +31,7 @@ const listeners = new Set();
 
 /** Conecta (o reconecta) al host nativo. */
 function connect() {
-  if (port || reconnecting) return;
+  if (port || reconnectTimer) return;
   try {
     port = chrome.runtime.connectNative(HOST_NAME);
   } catch (e) {
@@ -70,12 +70,11 @@ function onDisconnect() {
 
 /** Programa un reintento con backoff exponencial. */
 function scheduleReconnect() {
-  if (reconnecting) return;
-  reconnecting = true;
+  if (reconnectTimer) return;
   const delay = Math.min(1000 * 2 ** reconnectAttempts, 30000); // máx 30s
   reconnectAttempts++;
-  setTimeout(() => {
-    reconnecting = false;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
     connect();
   }, delay);
 }
@@ -85,9 +84,9 @@ function onMessage(msg) {
   reconnectAttempts = 0;
   hostMissing = false;
   connectionError = undefined;
-  // Respuestas a comandos: started, stopped, pong, status, error.
+  // Respuestas a comandos: started, stopped, pong, status, pac, error.
   // Los emparejamos con la próxima callback pendiente cuyo `match` aplique.
-  if (msg.type === "started" || msg.type === "stopped" || msg.type === "pong" || msg.type === "status" || msg.type === "error") {
+  if (msg.type === "started" || msg.type === "stopped" || msg.type === "pong" || msg.type === "status" || msg.type === "pac" || msg.type === "error") {
     // Buscar el primer pending que coincida; si no hay match específico,
     // asumimos FIFO (el más antiguo).
     for (let i = 0; i < pending.length; i++) {
@@ -166,14 +165,11 @@ function sendCommand(message, match, timeoutMs = 15000) {
 
 // --- API pública ---
 
-/** Inicializa la conexión con el host. Llamar al arrancar el SW. */
+/** Conecta con el host si no lo está, sin esperar al próximo reintento. */
 export function init() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = null;
   connect();
-}
-
-/** ¿Está conectado al host? */
-export function isConnected() {
-  return connected;
 }
 
 /** ¿Se detectó que el host nativo no está instalado / registrado? */
@@ -204,9 +200,20 @@ export function stop() {
   return sendCommand({ command: "stop" }, (r) => r.type === "stopped");
 }
 
-/** Consulta el estado del túnel. */
+/**
+ * Consulta el estado del túnel. `handshake` vale "pending" o "done"; los hosts
+ * anteriores a 0.3.0 no lo envían.
+ */
 export function status() {
   return sendCommand({ command: "status" }, (r) => r.type === "status");
+}
+
+/**
+ * Pide la URL de un PAC que responde "conexión directa" mientras viva el host.
+ * Los hosts anteriores a 0.3.0 no lo tienen y la promesa se rechaza.
+ */
+export function directPac() {
+  return sendCommand({ command: "directPac" }, (r) => r.type === "pac" || r.type === "error");
 }
 
 /**

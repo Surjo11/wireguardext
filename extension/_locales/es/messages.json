@@ -43,13 +43,84 @@
     "message": "Configurar perfiles",
     "description": "Enlace del pie hacia la página de opciones."
   },
-  "meta_socks": {
-    "message": "SOCKS5: 127.0.0.1:$port$",
-    "description": "Dirección del proxy local mostrada al conectar.",
+  "btn_cancel": {
+    "message": "Cancelar"
+  },
+  "btn_use_normal": {
+    "message": "Usar conexión normal"
+  },
+  "popup_profile": {
+    "message": "Perfil"
+  },
+  "row_connected_for": {
+    "message": "Conectado desde hace"
+  },
+  "row_server": {
+    "message": "Servidor"
+  },
+  "row_local_proxy": {
+    "message": "Proxy local"
+  },
+  "auto_connect": {
+    "message": "Conexión automática"
+  },
+  "auto_connect_hint": {
+    "message": "Conectar el último perfil usado al abrir el navegador"
+  },
+  "block_until_connected": {
+    "message": "Bloquear hasta conectar"
+  },
+  "block_until_connected_hint": {
+    "message": "Al abrir el navegador, retener las páginas hasta que la VPN conecte. Requiere la conexión automática."
+  },
+  "duration_under_minute": {
+    "message": "Menos de 1 min"
+  },
+  "duration_minutes": {
+    "message": "$min$ min",
     "placeholders": {
-      "port": {
-        "content": "$1",
-        "example": "51820"
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "duration_hours": {
+    "message": "$hours$ h $min$ min",
+    "placeholders": {
+      "hours": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      }
+    }
+  },
+  "note_off": {
+    "message": "Este navegador usa tu conexión normal."
+  },
+  "note_connecting_blocked": {
+    "message": "Las páginas esperan a que la VPN conecte."
+  },
+  "warn_blocked": {
+    "message": "Las páginas siguen bloqueadas hasta que elijas."
+  },
+  "warn_normal": {
+    "message": "Estás en tu conexión normal."
+  },
+  "fail_no_response": {
+    "message": "El servidor VPN no responde."
+  },
+  "fail_lost": {
+    "message": "Se ha perdido la conexión VPN."
+  },
+  "fail_host_missing": {
+    "message": "El componente host no está instalado."
+  },
+  "fail_other": {
+    "message": "No se pudo conectar: $msg$",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
       }
     }
   },
@@ -196,9 +267,6 @@
   },
   "field_keepalive": {
     "message": "Keepalive"
-  },
-  "btn_cancel": {
-    "message": "Cancelar"
   },
   "btn_save": {
     "message": "Guardar"
