@@ -13,7 +13,7 @@
 #
 # End users: you do not need this script or PowerShell. Download the release
 # .zip, extract it and run  .\wireguardext-host.exe install
-# (or use the one-command installer:  irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex).
+# (or use the one-command installer:  irm https://raw.githubusercontent.com/Surjo11/wireguardext/main/docs/install.ps1 | iex).
 #
 # ---------------------------------------------------------------------------
 # Not allowed to run this script? (error "cannot be loaded because running
@@ -59,7 +59,7 @@ if (-not $HostBin) {
         Pop-Location
         $HostBin = $out
     } else {
-        Write-Error "Neither the host binary nor Go to build it was found. Download the release package: https://github.com/yoprogramo/wireguardext/releases/latest"
+        Write-Error "Neither the host binary nor Go to build it was found. Download the release package: https://github.com/Surjo11/wireguardext/releases/latest"
         exit 1
     }
 }

@@ -10,8 +10,8 @@ import { applyI18n, t } from "../lib/i18n.js";
 applyI18n(document);
 
 // --- Links ---
-const SITE_URL = "https://yoprogramo.github.io/wireguardext";
-const RELEASES_URL = "https://github.com/yoprogramo/wireguardext/releases/latest";
+const SITE_URL = "https://raw.githubusercontent.com/Surjo11/wireguardext/main/docs";
+const RELEASES_URL = "https://github.com/Surjo11/wireguardext/releases/latest";
 document.getElementById("releases-link").href = RELEASES_URL;
 
 // --- Install command for the detected OS ---

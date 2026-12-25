@@ -9,15 +9,15 @@
 # temporary files. It does not require administrator rights.
 #
 # Usage:
-#   curl -fsSL https://yoprogramo.github.io/wireguardext/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Surjo11/wireguardext/main/docs/install.sh | bash
 #
 # Manual installation (without this script): download the package for your system
-# from https://github.com/yoprogramo/wireguardext/releases/latest, extract it
+# from https://github.com/Surjo11/wireguardext/releases/latest, extract it
 # and run  ./wireguardext-host install.
 
 set -euo pipefail
 
-REPO="yoprogramo/wireguardext"
+REPO="Surjo11/wireguardext"
 
 # --- Detect platform ---
 case "$(uname -s)" in

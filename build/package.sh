@@ -3,7 +3,7 @@
 # package.sh — Packages wireguardext for distribution.
 #
 # Produces:
-#   dist/wireguardext-extension.zip     — the extension (load in chrome://extensions)
+#   dist/wireguardext-extension.zip     — the extension (extract and load unpacked)
 #   dist/wireguardext-host-linux-amd64.tar.gz
 #   dist/wireguardext-host-linux-arm64.tar.gz
 #   dist/wireguardext-host-darwin-amd64.tar.gz   (macOS)
@@ -12,11 +12,12 @@
 #   dist/wireguardext-host-windows-arm64.zip
 #
 # Each host package contains the self-installing binary (run
-# `wireguardext-host install` after extracting it) and the README.
+# `wireguardext-host install` after extracting it), the README and the LICENSE.
 #
 # Usage:
 #   ./build/package.sh              # everything
 #   ./build/package.sh extension    # only the extension
+#   ./build/package.sh store        # the extension without "key", for the Chrome Web Store
 #   ./build/package.sh host         # only the host binaries
 #
 # Requirements:
@@ -63,9 +64,12 @@ mkdir -p "$DIST_DIR"
 # =============================================================================
 # Extension
 # =============================================================================
+# $1: "store" removes "key" from the manifest; anything else keeps it.
 build_extension() {
-  echo "📦 Packaging extension v$VERSION..."
+  local variant="${1:-}"
   local out="$DIST_DIR/${PKG_NAME}-extension-v${VERSION}.zip"
+  [[ "$variant" == "store" ]] && out="$DIST_DIR/${PKG_NAME}-extension-store-v${VERSION}.zip"
+  echo "📦 Packaging extension v$VERSION..."
 
   # Check that the icons exist (regenerated if missing).
   if [[ ! -f "$EXT_DIR/icons/icon-128.png" ]]; then
@@ -73,22 +77,25 @@ build_extension() {
     "$SCRIPT_DIR/make-icons.sh" "$EXT_DIR/icons" 2>/dev/null || true
   fi
 
-  # The repo manifest carries "key" to fix the ID in unpacked loads, but the
-  # Chrome Web Store rejects a .zip with an embedded key (Google signs the .crx
-  # with its own key). We package from a staging directory with a temporary
-  # manifest without "key".
+  # The manifest carries "key" to fix the ID in unpacked loads. The host only
+  # accepts that ID, so the normal .zip must keep it. The Chrome Web Store
+  # rejects a .zip with an embedded key (Google signs the .crx with its own
+  # key), so the store variant is packaged with a manifest without "key".
   local staging="$DIST_DIR/staging-extension"
   rm -rf "$staging"
   mkdir -p "$staging"
   cp -R "$EXT_DIR/." "$staging/"
-  python3 -c "
+  cp "$ROOT_DIR/LICENSE" "$staging/LICENSE"
+  if [[ "$variant" == "store" ]]; then
+    python3 -c "
 import json, sys
 m = json.load(open('$staging/manifest.json'))
 m.pop('key', None)
 json.dump(m, open('$staging/manifest.json', 'w'), indent=2, ensure_ascii=False)
 print('', file=open('$staging/manifest.json', 'a'))
 "
-  echo "  (.zip manifest without 'key' for the store)"
+    echo "  (.zip manifest without 'key' for the store)"
+  fi
 
   (cd "$staging" && zip -qr "$out" . \
     -x '*.DS_Store' -x '*/.*')
@@ -123,8 +130,8 @@ build_host() {
       }
 
     # The binary is self-installing (`wireguardext-host install`), so the package
-    # only needs the binary and the README.
-    cp "$ROOT_DIR/README.md" "$staging/README.md"
+    # only needs the binary, the README and the LICENSE.
+    cp "$ROOT_DIR/README.md" "$ROOT_DIR/LICENSE" "$staging/"
 
     # Package according to OS.
     local archive
@@ -150,9 +157,10 @@ case "$WHAT" in
     build_host
     ;;
   extension) build_extension ;;
+  store) build_extension store ;;
   host) build_host ;;
   *)
-    echo "Usage: $0 [all|extension|host]" >&2
+    echo "Usage: $0 [all|extension|store|host]" >&2
     exit 1
     ;;
 esac

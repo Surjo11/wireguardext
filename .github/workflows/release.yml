@@ -30,7 +30,15 @@ jobs:
 
       - name: Version from the tag
         id: rel
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          manifest="$(python3 -c "import json; print(json.load(open('extension/manifest.json'))['version'])")"
+          host="$(sed -n 's/^const HostVersion = "\(.*\)"$/\1/p' host/types.go)"
+          if [ "$version" != "$manifest" ] || [ "$version" != "$host" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match extension/manifest.json ($manifest) and host/types.go ($host)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Package everything (cross-compiled host + extension)
         run: ./build/package.sh
@@ -50,7 +58,8 @@ jobs:
         with:
           name: ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: .github/release-notes.md
+          fail_on_unmatched_files: true
           files: |
             dist/wireguardext-extension-v${{ steps.rel.outputs.version }}.zip
             dist/wireguardext-host-linux-amd64-v${{ steps.rel.outputs.version }}.tar.gz

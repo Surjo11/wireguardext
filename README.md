@@ -2,7 +2,17 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Browser extension (Chrome/Chromium/Edge/Brave, Manifest V3) that routes **only the browser's traffic** through a WireGuard tunnel, without affecting the rest of the system. You can set up several VPN profiles on an options page and connect with one click, or let it connect by itself when the browser opens.
+**Put only your browser on a WireGuard VPN and leave the rest of your computer alone.**
+
+WireGuardExt sends your browser's traffic through your own WireGuard server, while your games and other apps keep their normal connection. It works in Chrome, Brave, Edge and other Chromium browsers.
+
+- **Connects by itself** when you open the browser.
+- **Blocks pages until the VPN is up**, if you want, then reloads the ones that failed.
+- **Keeps several VPN profiles** to choose from, with `.conf` import.
+- **Goes back to your normal connection** with one press of Disconnect.
+- **Shows what is happening**: status, server and connection time.
+
+**It needs a small helper program on your computer.** Browsers do not let an extension open a WireGuard connection by itself, so the extension has the buttons and the helper (the "host", `wireguardext-host.exe` on Windows) makes the connection. You install it once, without administrator rights, and the browser starts it when the VPN needs it. See [Installing this version](#installing-this-version).
 
 It uses [wireproxy](https://github.com/windtf/wireproxy), a **user-space** WireGuard client (no root, no network interface), which the extension controls through a *native messaging host* written in Go.
 
@@ -13,6 +23,11 @@ It uses [wireproxy](https://github.com/windtf/wireproxy), a **user-space** WireG
 ## What this fork adds
 
 Everything here was added on top of version 0.2.8 of the original project.
+
+**1.0.0**
+
+- First release published from this fork, with ready-made downloads for Windows, macOS and Linux.
+- The install commands and the extension's "Install the host component" page now install this fork's host.
 
 **0.3.1**
 
@@ -69,31 +84,20 @@ that the local proxy is running.
 
 ## Installing this version
 
-This fork has no published releases, so the extension and the host are installed from the source code.
+1. Download `wireguardext-extension-vX.Y.Z.zip` from the [latest release](https://github.com/Surjo11/wireguardext/releases/latest) and extract it to a folder you will keep. Do not delete or move the folder afterwards, because the browser needs it.
 
-1. Get the code:
+2. Open `chrome://extensions` (`brave://extensions` in Brave), turn on **Developer mode**, click **Load unpacked** and select the extracted folder. If you have the original WireGuardExt from the Chrome Web Store, remove it first: both use the same ID. Removing it deletes its saved profiles, so export them before.
 
-   ```bash
-   git clone https://github.com/Surjo11/wireguardext.git
-   cd wireguardext
-   ```
-
-2. Load the extension: open `chrome://extensions` (`brave://extensions` in Brave), turn on **Developer mode**, click **Load unpacked** and select the `extension/` folder. Do not delete or move the folder afterwards, because the browser needs it.
-
-3. Build and install the host:
-
-   ```bash
-   # Linux / macOS
-   cd host
-   go build -o wireguardext-host .
-   ./wireguardext-host install
-   ```
+3. Install the host, the helper program that makes the VPN connection:
 
    ```powershell
    # Windows (PowerShell)
-   cd host
-   go build -o wireguardext-host.exe .
-   .\wireguardext-host.exe install
+   irm https://raw.githubusercontent.com/Surjo11/wireguardext/main/docs/install.ps1 | iex
+   ```
+
+   ```bash
+   # Linux / macOS
+   curl -fsSL https://raw.githubusercontent.com/Surjo11/wireguardext/main/docs/install.sh | bash
    ```
 
 4. Restart the browser.
@@ -102,33 +106,9 @@ The host installer copies the binary to `~/.local/share/wireguardext/` (Linux/ma
 
 To undo the installation: `wireguardext-host uninstall`.
 
-The wrappers in `install/` do step 3 for you. They locate the binary in `host/`, or build it with Go if needed, and pass it the `install` subcommand:
+### Installing the host by hand
 
-```bash
-./install/install.sh     # Linux / macOS
-.\install\install.ps1    # Windows (PowerShell)
-```
-
-### Using the original project's host
-
-The original project publishes ready-made host binaries, so you do not need Go:
-
-```bash
-# Linux / macOS
-curl -fsSL https://yoprogramo.github.io/wireguardext/install.sh | bash
-```
-
-```powershell
-# Windows (PowerShell)
-irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex
-```
-
-**These commands install the original project's host, not the one in this fork.** The extension's own "Install the host component" page shows the same commands. This fork's extension works with host 0.2.8, with two limits:
-
-- "Connected" only means that the local proxy is running, not that the server has responded.
-- With **Block until connected** on, if you closed the browser while disconnected, the first tabs may load over the normal connection when you open it again.
-
-You can also download a package by hand from the [original releases](https://github.com/yoprogramo/wireguardext/releases/latest), extract it and run its `install` subcommand:
+Instead of the command in step 3, you can download the host package for your system from the [latest release](https://github.com/Surjo11/wireguardext/releases/latest), extract it and run its `install` subcommand (`.\wireguardext-host.exe install` on Windows, `./wireguardext-host install` on Linux and macOS):
 
 | System | Architecture | Package |
 |---|---|---|
@@ -138,6 +118,24 @@ You can also download a package by hand from the [original releases](https://git
 | macOS (Apple Silicon) | ARM64 | `wireguardext-host-darwin-arm64-vX.Y.Z.tar.gz` |
 | Windows | x86_64 | `wireguardext-host-windows-amd64-vX.Y.Z.zip` |
 | Windows | ARM64 | `wireguardext-host-windows-arm64-vX.Y.Z.zip` |
+
+### Installing from the source code
+
+You need Go 1.26 or later. Get the code, load the `extension/` folder as in step 2, and let the wrapper in `install/` build the host and install it:
+
+```bash
+git clone https://github.com/Surjo11/wireguardext.git
+cd wireguardext
+./install/install.sh     # Linux / macOS
+.\install\install.ps1    # Windows (PowerShell)
+```
+
+### Using the original project's host
+
+This fork's extension also works with host 0.2.8 from the [original project](https://github.com/yoprogramo/wireguardext), with two limits:
+
+- "Connected" only means that the local proxy is running, not that the server has responded.
+- With **Block until connected** on, if you closed the browser while disconnected, the first tabs may load over the normal connection when you open it again.
 
 ## Usage
 
@@ -171,7 +169,7 @@ In practice, **the native host is registered once** and does not need registerin
 
 > If you need to register the host for another ID during development (for example, a copy loaded without the public key), use `wireguardext-host install --extension-id <ID>`.
 
-> The `key` field is the **public** key and does not compromise Google's signing of the extension in the store. `build/package.sh` removes `key` from the `.zip` it generates, because the store rejects packages with an embedded `key`. To load the extension unpacked with the fixed ID, use the `extension/` folder instead of that `.zip`.
+> The `key` field is the **public** key and does not compromise Google's signing of the extension in the store. The release `.zip` keeps it, so it loads with the fixed ID. `build/package.sh store` makes a separate `.zip` without it, because the store rejects packages with an embedded `key`.
 
 ## Troubleshooting
 
@@ -222,6 +220,7 @@ wireguardext/
 ```bash
 ./build/package.sh              # everything: extension + 6 host binaries
 ./build/package.sh extension    # only the extension (.zip)
+./build/package.sh store        # the extension for the Chrome Web Store (.zip without "key")
 ./build/package.sh host         # only the host binaries
 ```
 
@@ -229,8 +228,9 @@ It writes to `dist/`:
 
 | Artifact | Description |
 |---|---|
-| `wireguardext-extension-vX.Y.Z.zip` | Extension ready to upload to the Chrome Web Store |
-| `wireguardext-host-{linux,darwin,windows}-{amd64,arm64}-vX.Y.Z.{tar.gz,zip}` | Native host per platform (self-installing binary + README) |
+| `wireguardext-extension-vX.Y.Z.zip` | Extension to extract and load unpacked |
+| `wireguardext-extension-store-vX.Y.Z.zip` | Extension to upload to the Chrome Web Store (only with `store`) |
+| `wireguardext-host-{linux,darwin,windows}-{amd64,arm64}-vX.Y.Z.{tar.gz,zip}` | Native host per platform (self-installing binary, README and LICENSE) |
 
 The host is built with `CGO_ENABLED=0` (fully static) and `-trimpath -ldflags="-s -w"` (optimized binary). The version is read automatically from the extension's `manifest.json`.
 
@@ -239,15 +239,16 @@ The host is built with `CGO_ENABLED=0` (fully static) and `-trimpath -ldflags="-
 The repository includes two workflows in `.github/workflows/`:
 
 - **`ci.yml`** runs on every push to `main` and every PR: `go vet`, tests, build and `gofmt` check of the host, a smoke test of the Native Messaging protocol, JS syntax and JSON validation, and a test packaging of the extension. It runs the host on Go 1.26 and the latest stable version.
-- **`release.yml`** runs when a `v*` tag is pushed (e.g. `v0.3.1`): it builds the host for the 6 platforms, packages the extension, runs the smoke test on the Linux binary and **creates a GitHub Release** with all the artifacts attached and notes generated from the commits.
+- **`release.yml`** runs when a `v*` tag is pushed (e.g. `v1.0.0`): it checks that the tag matches the version in the code, builds the host for the 6 platforms, packages the extension, runs the smoke test on the Linux binary and **creates a GitHub Release** with all the artifacts attached and the notes from `.github/release-notes.md`.
 
 ### Publishing a release
 
 ```bash
-# 1. Make sure the version in extension/manifest.json and host/types.go is up to date.
+# 1. Update the version in extension/manifest.json and host/types.go, and the
+#    notes in .github/release-notes.md.
 # 2. Tag it and push the tag:
-git tag v0.3.1
-git push origin v0.3.1
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 The workflow then creates the release with the downloadable binaries. There is no need to run `build/package.sh` by hand.
