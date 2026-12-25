@@ -2,7 +2,15 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Browser extension (Chrome/Chromium/Edge/Brave, Manifest V3) that routes **only the browser's traffic** through a WireGuard tunnel, without affecting the rest of the system. You can set up several VPN profiles on an options page and connect with one click, or let it connect by itself when the browser opens.
+**Put only your browser on a WireGuard VPN and leave the rest of your computer alone.**
+
+WireGuardExt sends your browser's traffic through your own WireGuard server, while your games and other apps keep their normal connection. It works in Chrome, Brave, Edge and other Chromium browsers, and needs no administrator rights.
+
+- **Connects by itself** when you open the browser.
+- **Blocks pages until the VPN is up**, if you want, then reloads the ones that failed.
+- **Keeps several VPN profiles** to choose from, with `.conf` import.
+- **Goes back to your normal connection** with one press of Disconnect.
+- **Shows what is happening**: status, server and connection time.
 
 It uses [wireproxy](https://github.com/windtf/wireproxy), a **user-space** WireGuard client (no root, no network interface), which the extension controls through a *native messaging host* written in Go.
 
