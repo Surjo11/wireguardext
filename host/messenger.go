@@ -7,27 +7,27 @@ import (
 	"io"
 )
 
-// Native Messaging de Chrome usa mensajes con prefijo de longitud:
-// 4 bytes little-endian (uint32) con el tamaño en bytes del payload,
-// seguidos del payload codificado en UTF-8 JSON.
-// Tamaño máximo por mensaje: 1 MiB.
+// Chrome's Native Messaging uses length-prefixed messages:
+// 4 little-endian bytes (uint32) with the payload size in bytes,
+// followed by the payload encoded as UTF-8 JSON.
+// Maximum size per message: 1 MiB.
 
-const maxMessageSize = 1 << 20 // 1 MiB, límite de Chrome
+const maxMessageSize = 1 << 20 // 1 MiB, Chrome's limit
 
-// readMessage lee un mensaje de Native Messaging desde r (típicamente os.Stdin).
-// Devuelve el mensaje decodificado o error. Si stdin se cierra (EOF), se devuelve
-// io.EOF para que el llamador pueda terminar limpiamente.
+// readMessage reads a Native Messaging message from r (typically os.Stdin).
+// Returns the decoded message or an error. If stdin closes (EOF), it returns
+// io.EOF so that the caller can exit cleanly.
 func readMessage(r io.Reader) (*IncomingMessage, error) {
 	var sizeBuf [4]byte
 	if _, err := io.ReadFull(r, sizeBuf[:]); err != nil {
-		return nil, err // io.EOF u otro error de lectura
+		return nil, err // io.EOF or another read error
 	}
 	size := binary.LittleEndian.Uint32(sizeBuf[:])
 	if size == 0 {
-		return nil, fmt.Errorf("mensaje vacío (longitud 0)")
+		return nil, fmt.Errorf("empty message (length 0)")
 	}
 	if size > maxMessageSize {
-		return nil, fmt.Errorf("mensaje demasiado grande: %d bytes (máx %d)", size, maxMessageSize)
+		return nil, fmt.Errorf("message too large: %d bytes (max %d)", size, maxMessageSize)
 	}
 
 	buf := make([]byte, size)
@@ -37,20 +37,20 @@ func readMessage(r io.Reader) (*IncomingMessage, error) {
 
 	var msg IncomingMessage
 	if err := json.Unmarshal(buf, &msg); err != nil {
-		return nil, fmt.Errorf("JSON inválido: %w", err)
+		return nil, fmt.Errorf("invalid JSON: %w", err)
 	}
 	return &msg, nil
 }
 
-// writeMessage serializa msg y lo escribe a w (típicamente os.Stdout)
-// con el prefijo de longitud de 4 bytes little-endian.
+// writeMessage serializes msg and writes it to w (typically os.Stdout) with the
+// 4-byte little-endian length prefix.
 func writeMessage(w io.Writer, msg OutgoingMessage) error {
 	payload, err := json.Marshal(msg)
 	if err != nil {
-		return fmt.Errorf("no se pudo serializar mensaje: %w", err)
+		return fmt.Errorf("could not serialize message: %w", err)
 	}
 	if len(payload) > maxMessageSize {
-		return fmt.Errorf("payload serializado demasiado grande: %d bytes", len(payload))
+		return fmt.Errorf("serialized payload too large: %d bytes", len(payload))
 	}
 
 	var sizeBuf [4]byte
@@ -65,11 +65,11 @@ func writeMessage(w io.Writer, msg OutgoingMessage) error {
 	return nil
 }
 
-// send es un helper para enviar mensajes concisos desde los handlers.
+// send is a helper for sending concise messages from the handlers.
 func send(w io.Writer, msg OutgoingMessage) {
 	if err := writeMessage(w, msg); err != nil {
-		// Si stdout falla, el canal de comunicación está roto; no podemos
-		// informar a la extensión. Lo registramos en stderr (visible en logs).
-		fmt.Fprintf(io.Discard, "error enviando mensaje: %v\n", err)
+		// If stdout fails, the communication channel is broken; we cannot tell the
+		// extension. We log it to stderr (visible in logs).
+		fmt.Fprintf(io.Discard, "error sending message: %v\n", err)
 	}
 }

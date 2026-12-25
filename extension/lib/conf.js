@@ -1,6 +1,6 @@
-// conf.js — Importar y exportar perfiles desde/a archivos .conf de WireGuard.
+// conf.js — Import and export profiles from/to WireGuard .conf files.
 //
-// Formato .conf (INI con secciones [Interface] y [Peer]):
+// .conf format (INI with [Interface] and [Peer] sections):
 //   [Interface]
 //   PrivateKey = <base64>
 //   Address = 10.0.0.2/32
@@ -9,22 +9,22 @@
 //
 //   [Peer]
 //   PublicKey = <base64>
-//   Endpoint = vpn.midominio.com:51820
+//   Endpoint = vpn.example.com:51820
 //   AllowedIPs = 0.0.0.0/0
 //   PresharedKey = <base64>
 //   PersistentKeepalive = 25
 //
-// Si hay varios [Peer], se generan varios perfiles (todos comparten la misma
-// interfaz). Las claves de wg-quick no relevantes (Table, PostUp, ListenPort...)
-// se ignoran silenciosamente.
+// If there are several [Peer] sections, several profiles are created (all sharing
+// the same interface). wg-quick keys that are not relevant (Table, PostUp,
+// ListenPort...) are silently ignored.
 
 import { validateProfile } from "./validate.js";
 
 /**
- * Parsea el contenido de un .conf de WireGuard.
- * @param {string} text Contenido del archivo.
- * @returns {object[]} Array de perfiles (1 por cada [Peer]). Si no hay [Peer],
- *                     devuelve un perfil con peer vacío.
+ * Parses the contents of a WireGuard .conf file.
+ * @param {string} text File contents.
+ * @returns {object[]} Array of profiles (1 per [Peer]). If there is no [Peer],
+ *                     returns one profile with an empty peer.
  */
 export function parseWireGuardConf(text) {
   const { interface: iface, peers } = tokenize(text);
@@ -36,8 +36,8 @@ export function parseWireGuardConf(text) {
     mtu: toInt(iface.MTU) || 0,
   };
 
-  // Si no hay ningún [Peer], devolvemos un perfil con peer en blanco para que
-  // el usuario lo rellene.
+  // If there is no [Peer], return a profile with a blank peer for the user to
+  // fill in.
   if (peers.length === 0) {
     return [
       {
@@ -62,7 +62,7 @@ export function parseWireGuardConf(text) {
 }
 
 /**
- * Tokeniza el texto en secciones {interface, peers}.
+ * Tokenizes the text into sections {interface, peers}.
  * @param {string} text
  */
 function tokenize(text) {
@@ -76,7 +76,7 @@ function tokenize(text) {
     let line = raw.trim();
     if (line === "" || line.startsWith("#") || line.startsWith(";")) continue;
 
-    // Sección [Interface] / [Peer]
+    // [Interface] / [Peer] section
     const section = line.match(/^\[(.+)\]$/);
     if (section) {
       const name = section[1].toLowerCase();
@@ -87,12 +87,12 @@ function tokenize(text) {
         peer = {};
         current = "peer";
       } else {
-        current = null; // sección desconocida
+        current = null; // unknown section
       }
       continue;
     }
 
-    // Clave = valor
+    // Key = value
     const eq = line.indexOf("=");
     if (eq === -1) continue;
     const key = line.slice(0, eq).trim();
@@ -114,7 +114,7 @@ function tokenize(text) {
 }
 
 /**
- * Convierte un perfil a texto .conf de WireGuard.
+ * Converts a profile to WireGuard .conf text.
  * @param {object} profile
  * @returns {string}
  */
@@ -138,8 +138,8 @@ export function profileToConf(profile) {
 }
 
 /**
- * Importa archivos .conf: parsea, valida y devuelve resultados por archivo.
- * No modifica el storage; el llamador decide qué guardar.
+ * Imports .conf files: parses, validates and returns results per file.
+ * Does not modify storage; the caller decides what to save.
  * @param {File[]} files
  * @returns {Promise<{file: string, profile?: object, error?: string}[]>}
  */
@@ -151,9 +151,9 @@ export async function importConfFiles(files) {
       const profiles = parseWireGuardConf(text);
       const baseName = file.name.replace(/\.conf$/i, "");
 
-      // Un .conf puede producir varios perfiles (múltiples [Peer]).
+      // One .conf can produce several profiles (multiple [Peer] sections).
       for (const profile of profiles) {
-        // Nombre por defecto: el del fichero (con sufijo si hay varios peers).
+        // Default name: the file name (with a suffix if there are several peers).
         if (!profile.name) {
           profile.name = profiles.length > 1 ? `${baseName} (${profiles.indexOf(profile) + 1})` : baseName;
         }
@@ -174,7 +174,7 @@ export async function importConfFiles(files) {
 
 // --- Helpers ---
 
-/** De "1.1.1.1, 8.8.8.8" toma el primer DNS (ignora puertos tipo 1.1.1.1:53). */
+/** From "1.1.1.1, 8.8.8.8" takes the first DNS (ignores ports such as 1.1.1.1:53). */
 function firstDNS(dns) {
   if (!dns) return null;
   return dns.split(",")[0].trim();

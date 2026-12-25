@@ -1,17 +1,17 @@
 package main
 
-// install.go — Subcomandos "install" y "uninstall" del host.
+// install.go — The host's "install" and "uninstall" subcommands.
 //
-// El binario del host es auto-instalable: `wireguardext-host install` copia el
-// propio binario al directorio de datos del usuario, genera el manifest de
-// Native Messaging y lo registra en los navegadores detectados (archivos en
-// Linux/macOS, registro HKCU en Windows). No requiere administrador.
+// The host binary is self-installing: `wireguardext-host install` copies the
+// binary itself to the user's data directory, generates the Native Messaging
+// manifest and registers it in the detected browsers (files on Linux/macOS,
+// HKCU registry on Windows). It does not require administrator rights.
 //
-// El ID de extensión es fijo (DefaultExtensionID) gracias a la clave pública
-// "key" del manifest de la extensión, así que la instalación no necesita
-// ningún parámetro. Se puede sobrescribir con --extension-id para desarrollo.
+// The extension ID is fixed (DefaultExtensionID) thanks to the public "key" in
+// the extension manifest, so the installation needs no parameters. It can be
+// overridden with --extension-id for development.
 //
-// El registro por plataforma vive en install_unix.go / install_windows.go.
+// Per-platform registration lives in install_unix.go / install_windows.go.
 
 import (
 	"encoding/json"
@@ -25,19 +25,19 @@ import (
 	"runtime"
 )
 
-// DefaultExtensionID es el ID fijo de la extensión WireGuardExt, fijado por la
-// clave pública "key" de extension/manifest.json. Es el mismo en CWS y en
-// cargas descomprimidas, por lo que el manifest del host se genera con
-// este ID horneado y el instalador no necesita ningún parámetro.
+// DefaultExtensionID is the fixed ID of the WireGuardExt extension, set by the
+// public "key" in extension/manifest.json. It is the same in the CWS and in
+// unpacked loads, so the host manifest is generated with this ID baked in and
+// the installer needs no parameters.
 const DefaultExtensionID = "ngfheojelhaaceelejicpkdfagmhkoam"
 
-// hostDescription es la descripción del manifest de Native Messaging.
-const hostDescription = "Host de WireGuardExt: ejecuta wireproxy en espacio de usuario para enrutar el tráfico del navegador por WireGuard."
+// hostDescription is the description in the Native Messaging manifest.
+const hostDescription = "WireGuardExt host: runs wireproxy in user space to route browser traffic through WireGuard."
 
-// extIDRe valida un ID de extensión de Chrome: 32 caracteres entre 'a' y 'p'.
+// extIDRe validates a Chrome extension ID: 32 characters between 'a' and 'p'.
 var extIDRe = regexp.MustCompile(`^[a-p]{32}$`)
 
-// nmManifest es el manifest de Native Messaging que lee el navegador.
+// nmManifest is the Native Messaging manifest that the browser reads.
 type nmManifest struct {
 	Name           string   `json:"name"`
 	Description    string   `json:"description"`
@@ -46,7 +46,7 @@ type nmManifest struct {
 	AllowedOrigins []string `json:"allowed_origins"`
 }
 
-// hostBinaryName devuelve el nombre del binario instalado en esta plataforma.
+// hostBinaryName returns the name of the installed binary on this platform.
 func hostBinaryName() string {
 	if runtime.GOOS == "windows" {
 		return "wireguardext-host.exe"
@@ -54,9 +54,9 @@ func hostBinaryName() string {
 	return "wireguardext-host"
 }
 
-// installDir es el directorio de usuario donde viven el binario instalado y su
-// manifest. En Windows usa %LOCALAPPDATA%; en Unix usa ~/.local/share
-// (continuidad con las versiones anteriores del instalador).
+// installDir is the user directory where the installed binary and its manifest
+// live. On Windows it uses %LOCALAPPDATA%; on Unix it uses ~/.local/share
+// (for continuity with earlier versions of the installer).
 func installDir() (string, error) {
 	if runtime.GOOS == "windows" {
 		if base := os.Getenv("LOCALAPPDATA"); base != "" {
@@ -65,71 +65,71 @@ func installDir() (string, error) {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "", fmt.Errorf("no se pudo determinar el directorio home: %w", err)
+		return "", fmt.Errorf("could not determine the home directory: %w", err)
 	}
 	return filepath.Join(home, ".local", "share", "wireguardext"), nil
 }
 
-// manifestPathIn devuelve la ruta del manifest dentro de dir.
+// manifestPathIn returns the manifest path inside dir.
 func manifestPathIn(dir string) string {
 	return filepath.Join(dir, NativeMessagingHost+".json")
 }
 
-// runInstall implementa el subcomando "install". Devuelve el código de salida.
+// runInstall implements the "install" subcommand. Returns the exit code.
 func runInstall(args []string) int {
 	fs := flag.NewFlagSet("install", flag.ExitOnError)
 	extID := fs.String("extension-id", DefaultExtensionID,
-		"ID de la extensión (32 caracteres a-p); por defecto el ID fijo de WireGuardExt")
+		"extension ID (32 characters a-p); defaults to the fixed WireGuardExt ID")
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Uso: wireguardext-host install [--extension-id ID]")
+		fmt.Fprintln(os.Stderr, "Usage: wireguardext-host install [--extension-id ID]")
 		fmt.Fprintln(os.Stderr, "")
-		fmt.Fprintln(os.Stderr, "Instala el host nativo para los navegadores Chromium detectados.")
+		fmt.Fprintln(os.Stderr, "Installs the native host for the detected Chromium browsers.")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if !extIDRe.MatchString(*extID) {
-		fmt.Fprintln(os.Stderr, "Error: el ID de extensión debe tener 32 caracteres entre a y p.")
+		fmt.Fprintln(os.Stderr, "Error: the extension ID must be 32 characters between a and p.")
 		return 1
 	}
 
-	// 1. Localizar el binario en ejecución (resolviendo symlinks).
+	// 1. Locate the running binary (resolving symlinks).
 	src, err := os.Executable()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: no se pudo localizar el binario: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: could not locate the binary: %v\n", err)
 		return 1
 	}
 	src, err = filepath.EvalSymlinks(src)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: no se pudo resolver el binario: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: could not resolve the binary: %v\n", err)
 		return 1
 	}
 
-	// 2. Copiar el binario al directorio de instalación.
+	// 2. Copy the binary to the installation directory.
 	dir, err := installDir()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		return 1
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: no se pudo crear %s: %v\n", dir, err)
+		fmt.Fprintf(os.Stderr, "Error: could not create %s: %v\n", dir, err)
 		return 1
 	}
 	dst := filepath.Join(dir, hostBinaryName())
 	if err := copySelf(src, dst); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: no se pudo instalar el binario: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: could not install the binary: %v\n", err)
 		return 1
 	}
 
-	// 3. macOS: quitar el atributo quarantine. Los binarios descargados de
-	// Internet lo arrastran y Gatekeeper bloquea su ejecución vía Native
-	// Messaging ("no se puede verificar al desarrollador").
+	// 3. macOS: remove the quarantine attribute. Binaries downloaded from the
+	// Internet carry it, and Gatekeeper blocks them from running via Native
+	// Messaging ("the developer cannot be verified").
 	if runtime.GOOS == "darwin" {
 		clearQuarantine(dst)
 	}
 
-	// 4. Generar el manifest de Native Messaging con la ruta real y el ID.
+	// 4. Generate the Native Messaging manifest with the real path and the ID.
 	m := nmManifest{
 		Name:        NativeMessagingHost,
 		Description: hostDescription,
@@ -141,80 +141,80 @@ func runInstall(args []string) int {
 	}
 	payload, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: no se pudo serializar el manifest: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: could not serialize the manifest: %v\n", err)
 		return 1
 	}
 	manifest := manifestPathIn(dir)
 	if err := os.WriteFile(manifest, append(payload, '\n'), 0o644); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: no se pudo escribir %s: %v\n", manifest, err)
+		fmt.Fprintf(os.Stderr, "Error: could not write %s: %v\n", manifest, err)
 		return 1
 	}
 
-	// 5. Registrar el manifest en cada navegador detectado.
+	// 5. Register the manifest in each detected browser.
 	registered, err := registerBrowsers(manifest)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Aviso: error registrando en algunos navegadores: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Warning: error registering in some browsers: %v\n", err)
 	}
 
 	fmt.Println()
-	fmt.Println("✓ Instalación completada.")
-	fmt.Printf("  Binario:   %s\n", dst)
-	fmt.Printf("  Manifest:  %s\n", manifest)
+	fmt.Println("✓ Installation complete.")
+	fmt.Printf("  Binary:     %s\n", dst)
+	fmt.Printf("  Manifest:   %s\n", manifest)
 	for _, r := range registered {
-		fmt.Printf("  Registrado: %s\n", r)
+		fmt.Printf("  Registered: %s\n", r)
 	}
 	if len(registered) == 0 {
-		fmt.Println("  (No se detectó ningún navegador conocido;)")
+		fmt.Println("  (No known browser was detected.)")
 	}
 	fmt.Println()
-	fmt.Println("Recarga la extensión en chrome://extensions y ya puedes usar WireGuardExt.")
-	fmt.Println("Para desinstalar: wireguardext-host uninstall")
+	fmt.Println("Reload the extension in chrome://extensions and WireGuardExt is ready to use.")
+	fmt.Println("To uninstall: wireguardext-host uninstall")
 	return 0
 }
 
-// runUninstall implementa el subcomando "uninstall". Devuelve el código de salida.
+// runUninstall implements the "uninstall" subcommand. Returns the exit code.
 func runUninstall(args []string) int {
 	fs := flag.NewFlagSet("uninstall", flag.ExitOnError)
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Uso: wireguardext-host uninstall")
+		fmt.Fprintln(os.Stderr, "Usage: wireguardext-host uninstall")
 		fmt.Fprintln(os.Stderr, "")
-		fmt.Fprintln(os.Stderr, "Elimina el registro del host en los navegadores y el binario instalado.")
+		fmt.Fprintln(os.Stderr, "Removes the host's browser registration and the installed binary.")
 	}
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 
-	// 1. Quitar el registro de todos los navegadores (candidatos).
+	// 1. Remove the registration from all (candidate) browsers.
 	unregisterBrowsers()
 
-	// 2. Borrar el binario y el manifest instalados.
+	// 2. Delete the installed binary and manifest.
 	dir, err := installDir()
 	if err == nil {
 		for _, p := range []string{filepath.Join(dir, hostBinaryName()), manifestPathIn(dir)} {
 			if err := os.Remove(p); err == nil {
-				fmt.Printf("Eliminado: %s\n", p)
+				fmt.Printf("Removed: %s\n", p)
 			} else if !os.IsNotExist(err) {
-				fmt.Fprintf(os.Stderr, "Aviso: no se pudo eliminar %s: %v\n", p, err)
+				fmt.Fprintf(os.Stderr, "Warning: could not remove %s: %v\n", p, err)
 			}
 		}
-		// Eliminar el directorio solo si ha quedado vacío.
+		// Remove the directory only if it is now empty.
 		if entries, err := os.ReadDir(dir); err == nil && len(entries) == 0 {
 			os.Remove(dir)
 		}
 	}
 
 	fmt.Println()
-	fmt.Println("✓ Desinstalación completada.")
-	fmt.Println("Recarga la extensión en chrome://extensions para que deje de intentar conectar.")
+	fmt.Println("✓ Uninstall complete.")
+	fmt.Println("Reload the extension in chrome://extensions so that it stops trying to connect.")
 	return 0
 }
 
-// copySelf copia el binario en ejecución a dst. Si ya están en la misma ruta
-// (el usuario ejecuta la copia instalada), no hace falta copiar nada.
+// copySelf copies the running binary to dst. If they are already the same path
+// (the user is running the installed copy), there is nothing to copy.
 func copySelf(src, dst string) error {
 	if ss, err := os.Stat(src); err == nil {
 		if ds, err := os.Stat(dst); err == nil && os.SameFile(ss, ds) {
-			fmt.Println("El binario ya está instalado en su ubicación final; no hace falta copiarlo.")
+			fmt.Println("The binary is already installed in its final location; no need to copy it.")
 			return nil
 		}
 	}
@@ -227,7 +227,7 @@ func copySelf(src, dst string) error {
 
 	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
 	if err != nil {
-		return fmt.Errorf("%w (¿hay una conexión VPN activa? Ciérrala y reintenta)", err)
+		return fmt.Errorf("%w (is a VPN connection active? Close it and try again)", err)
 	}
 	defer out.Close()
 
@@ -237,24 +237,24 @@ func copySelf(src, dst string) error {
 	return out.Close()
 }
 
-// clearQuarantine elimina los atributos extendidos de macOS del binario
-// instalado (best effort: si xattr falla o no hay atributos, se ignora).
+// clearQuarantine removes the macOS extended attributes from the installed
+// binary (best effort: if xattr fails or there are no attributes, ignore it).
 func clearQuarantine(path string) {
 	_ = exec.Command("xattr", "-d", "com.apple.quarantine", path).Run()
 	_ = exec.Command("xattr", "-cr", path).Run()
 }
 
-// printUsage muestra la ayuda de línea de comandos.
+// printUsage shows the command-line help.
 func printUsage() {
-	fmt.Fprint(os.Stderr, `wireguardext-host — native messaging host de WireGuardExt
+	fmt.Fprint(os.Stderr, `wireguardext-host — WireGuardExt native messaging host
 
-Uso:
-  wireguardext-host                 ejecutar como host de Native Messaging (lo lanza el navegador)
-  wireguardext-host install         instalar el host para los navegadores Chromium detectados
-  wireguardext-host uninstall       desinstalar el host
-  wireguardext-host version         mostrar la versión
+Usage:
+  wireguardext-host                 run as a Native Messaging host (launched by the browser)
+  wireguardext-host install         install the host for the detected Chromium browsers
+  wireguardext-host uninstall       uninstall the host
+  wireguardext-host version         show the version
 
-Opciones de install:
-  --extension-id ID   ID de la extensión (por defecto, el ID fijo de WireGuardExt)
+install options:
+  --extension-id ID   extension ID (defaults to the fixed WireGuardExt ID)
 `)
 }

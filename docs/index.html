@@ -49,7 +49,7 @@
 <body>
 
 <h1>Privacy Policy — WireGuardExt</h1>
-<p class="updated"><strong>Last updated:</strong> 2026-07-15</p>
+<p class="updated"><strong>Last updated:</strong> 2026-12-25</p>
 
 <p>WireGuardExt (&ldquo;the extension&rdquo;) routes <strong>only the browser's traffic</strong>
 through a WireGuard VPN tunnel that <strong>you</strong> configure. This page explains,
@@ -70,7 +70,8 @@ Network traffic is sent <strong>only</strong> to the WireGuard server (peer) tha
 <thead><tr><th>Data</th><th>Purpose</th><th>Where</th></tr></thead>
 <tbody>
 <tr><td>WireGuard profiles (name, PrivateKey, Address, DNS, MTU, peer PublicKey, Endpoint, AllowedIPs, optional PresharedKey, Keepalive)</td><td>The configuration needed to establish <strong>your</strong> VPN tunnel.</td><td><code>chrome.storage.local</code> (your browser profile)</td></tr>
-<tr><td>Active connection state (which profile is active, local SOCKS port, connected/disconnected flag)</td><td>Remember the current tunnel state across browser restarts.</td><td><code>chrome.storage.local</code></td></tr>
+<tr><td>Connection settings (Auto-connect, Block until connected, last used profile)</td><td>Reconnect when the browser opens.</td><td><code>chrome.storage.local</code></td></tr>
+<tr><td>Current connection state, and the ids of tabs that failed to load while blocked</td><td>Show the status and reload those tabs. Cleared when the browser closes.</td><td><code>chrome.storage.session</code></td></tr>
 </tbody>
 </table>
 <p>These credentials are <strong>required</strong> for the extension to work: they describe
@@ -119,6 +120,7 @@ network connection other than the WireGuard tunnel you configured.</li>
 <tr><td><code>proxy</code></td><td>To direct the browser's traffic through the local WireGuard SOCKS5 tunnel, and restore the direct connection when disconnected.</td></tr>
 <tr><td><code>storage</code></td><td>To save your VPN profiles and connection state locally on your device.</td></tr>
 <tr><td><code>nativeMessaging</code></td><td>To communicate with the local companion host application that runs wireproxy.</td></tr>
+<tr><td><code>webNavigation</code></td><td>To notice which tabs failed to load while waiting for the VPN, so only those are reloaded. Page addresses are not used or stored.</td></tr>
 </tbody>
 </table>
 <p>The extension requests <strong>no</strong> <code>host_permissions</code> and does not read or

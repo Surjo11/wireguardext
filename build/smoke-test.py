@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-# smoke-test.py — Verificación de humo del native messaging host.
+# smoke-test.py — Smoke test for the native messaging host.
 #
-# Compila el host, arranca el binario, le envía mensajes por stdin (protocolo
-# Native Messaging: 4 bytes little-endian de longitud + payload JSON) y comprueba
-# que las respuestas son las esperadas. No requiere un servidor WireGuard real:
-# solo valida el protocolo y los paths de error.
+# Builds the host, starts the binary, sends it messages over stdin (Native
+# Messaging protocol: 4 little-endian length bytes + JSON payload) and checks
+# that the responses are the expected ones. It does not need a real WireGuard
+# server: it only validates the protocol and the error paths.
 #
-# Uso:
-#   python3 build/smoke-test.py [ruta/al/binario]
+# Usage:
+#   python3 build/smoke-test.py [path/to/binary]
 #
-# Si no se pasa binario, se compila con `go build` en host/ y se deja en tmp.
+# If no binary is given, it is built with `go build` in host/ and left in tmp.
 #
-# Salida: imprime "OK" y termina 0 si todo pasa; imprime el fallo y termina !=0.
+# Output: prints "OK" and exits 0 if everything passes; prints the failure and exits !=0.
 
 import json
 import os
@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def build_binary():
-    """Compila el host a un directorio temporal y devuelve la ruta."""
+    """Builds the host in a temporary directory and returns its path."""
     out = os.path.join(tempfile.mkdtemp(), "wireguardext-host")
     subprocess.run(
         ["go", "build", "-o", out, "."],
@@ -53,7 +53,7 @@ def read_one(proc):
 def assert_eq(actual, expected, label):
     if actual != expected:
         print(f"FAIL {label}")
-        print(f"  esperado: {expected}")
+        print(f"  expected: {expected}")
         print(f"  actual:   {actual}")
         sys.exit(1)
     print(f"  ok  {label}: {actual}")
@@ -62,10 +62,10 @@ def assert_eq(actual, expected, label):
 def main():
     binary = sys.argv[1] if len(sys.argv) > 1 else build_binary()
     if not os.path.exists(binary):
-        print(f"FAIL: no existe el binario {binary}")
+        print(f"FAIL: binary {binary} does not exist")
         sys.exit(1)
 
-    print(f"Probando host: {binary}")
+    print(f"Testing host: {binary}")
     proc = subprocess.Popen(
         [binary, "chrome-extension://ngfheojelhaaceelejicpkdfagmhkoam/", "--parent-window=0"],
         stdin=subprocess.PIPE,
@@ -78,50 +78,50 @@ def main():
         proc.stdin.write(encode({"command": "ping"}))
         proc.stdin.flush()
         resp = read_one(proc)
-        assert resp.get("type") == "pong", f"esperaba pong, got {resp}"
-        assert "version" in resp, f"esperaba campo version, got {resp}"
+        assert resp.get("type") == "pong", f"expected pong, got {resp}"
+        assert "version" in resp, f"expected version field, got {resp}"
         print(f"  ok  ping -> pong v{resp['version']}")
 
-        # 2. status (sin túnel) -> running false
+        # 2. status (no tunnel) -> running false
         proc.stdin.write(encode({"command": "status"}))
         proc.stdin.flush()
         resp = read_one(proc)
-        assert resp.get("type") == "status", f"esperaba status, got {resp}"
-        assert resp.get("running") in (False, None), f"esperaba running False, got {resp}"
-        print(f"  ok  status sin túnel: running={resp.get('running')}")
+        assert resp.get("type") == "status", f"expected status, got {resp}"
+        assert resp.get("running") in (False, None), f"expected running False, got {resp}"
+        print(f"  ok  status without tunnel: running={resp.get('running')}")
 
-        # 3. start sin perfil -> error missing_profile
+        # 3. start without profile -> error missing_profile
         proc.stdin.write(encode({"command": "start"}))
         proc.stdin.flush()
         resp = read_one(proc)
-        assert resp.get("type") == "error", f"esperaba error, got {resp}"
-        assert resp.get("code") == "missing_profile", f"esperaba code missing_profile, got {resp}"
-        print(f"  ok  start sin perfil -> {resp['code']}")
+        assert resp.get("type") == "error", f"expected error, got {resp}"
+        assert resp.get("code") == "missing_profile", f"expected code missing_profile, got {resp}"
+        print(f"  ok  start without profile -> {resp['code']}")
 
-        # 4. start con perfil inválido -> error start_failed
+        # 4. start with invalid profile -> error start_failed
         proc.stdin.write(
             encode({"command": "start", "profile": {"id": "x", "name": "bad", "interface": {}, "peer": {}}})
         )
         proc.stdin.flush()
         resp = read_one(proc)
-        assert resp.get("type") == "error", f"esperaba error, got {resp}"
-        assert resp.get("code") == "start_failed", f"esperaba code start_failed, got {resp}"
-        print(f"  ok  start perfil inválido -> {resp['code']} ({resp.get('message')})")
+        assert resp.get("type") == "error", f"expected error, got {resp}"
+        assert resp.get("code") == "start_failed", f"expected code start_failed, got {resp}"
+        print(f"  ok  start with invalid profile -> {resp['code']} ({resp.get('message')})")
 
-        # 5. comando desconocido -> error unknown_command
+        # 5. unknown command -> error unknown_command
         proc.stdin.write(encode({"command": "foobar"}))
         proc.stdin.flush()
         resp = read_one(proc)
-        assert resp.get("type") == "error", f"esperaba error, got {resp}"
-        assert resp.get("code") == "unknown_command", f"esperaba code unknown_command, got {resp}"
-        print(f"  ok  comando desconocido -> {resp['code']}")
+        assert resp.get("type") == "error", f"expected error, got {resp}"
+        assert resp.get("code") == "unknown_command", f"expected code unknown_command, got {resp}"
+        print(f"  ok  unknown command -> {resp['code']}")
 
-        # 6. stop sin túnel -> stopped (idempotente)
+        # 6. stop without tunnel -> stopped (idempotent)
         proc.stdin.write(encode({"command": "stop"}))
         proc.stdin.flush()
         resp = read_one(proc)
-        assert resp.get("type") == "stopped", f"esperaba stopped, got {resp}"
-        print(f"  ok  stop sin túnel -> stopped (idempotente)")
+        assert resp.get("type") == "stopped", f"expected stopped, got {resp}"
+        print(f"  ok  stop without tunnel -> stopped (idempotent)")
 
     finally:
         proc.stdin.close()
@@ -129,10 +129,10 @@ def main():
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             proc.kill()
-            print("FAIL: el host no terminó tras cerrar stdin")
+            print("FAIL: the host did not exit after closing stdin")
             sys.exit(1)
 
-    print("OK: smoke test superado")
+    print("OK: smoke test passed")
 
 
 if __name__ == "__main__":

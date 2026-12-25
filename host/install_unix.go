@@ -2,12 +2,12 @@
 
 package main
 
-// install_unix.go — Registro del manifest de Native Messaging en Linux/macOS.
+// install_unix.go — Registration of the Native Messaging manifest on Linux/macOS.
 //
-// Cada navegador Chromium busca el manifest en
-//   Linux:  ~/.config/<navegador>/NativeMessagingHosts/com.wireguardext.host.json
-//   macOS:  ~/Library/Application Support/<navegador>/NativeMessagingHosts/com.wireguardext.host.json
-// Se registra solo en los navegadores cuyos directorios base existen.
+// Each Chromium browser looks for the manifest in
+//   Linux:  ~/.config/<browser>/NativeMessagingHosts/com.wireguardext.host.json
+//   macOS:  ~/Library/Application Support/<browser>/NativeMessagingHosts/com.wireguardext.host.json
+// It is registered only in browsers whose base directories exist.
 
 import (
 	"fmt"
@@ -16,8 +16,8 @@ import (
 	"runtime"
 )
 
-// nmCandidateDirs devuelve las rutas completas de NativeMessagingHosts de los
-// navegadores conocidos (orden indistinto; la primera es Chrome).
+// nmCandidateDirs returns the full NativeMessagingHosts paths of the known
+// browsers (order does not matter; the first one is Chrome).
 func nmCandidateDirs() []string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -55,9 +55,9 @@ func nmCandidateDirs() []string {
 	return dirs
 }
 
-// registerBrowsers copia el manifest a la carpeta NativeMessagingHosts de cada
-// navegador instalado (cuyo directorio base existe). Si no detecta ninguno,
-// usa la ruta por defecto de Chrome. Devuelve las rutas escritas.
+// registerBrowsers copies the manifest to the NativeMessagingHosts folder of each
+// installed browser (whose base directory exists). If it detects none, it uses
+// Chrome's default path. Returns the paths written.
 func registerBrowsers(manifest string) ([]string, error) {
 	data, err := os.ReadFile(manifest)
 	if err != nil {
@@ -67,43 +67,43 @@ func registerBrowsers(manifest string) ([]string, error) {
 	candidates := nmCandidateDirs()
 	var registered []string
 	for _, dir := range candidates {
-		// Registrar solo si el navegador parece instalado (existe su dir base).
+		// Register only if the browser appears to be installed (its base dir exists).
 		if _, err := os.Stat(filepath.Dir(dir)); err != nil {
 			continue
 		}
 		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return registered, fmt.Errorf("no se pudo crear %s: %w", dir, err)
+			return registered, fmt.Errorf("could not create %s: %w", dir, err)
 		}
 		dst := filepath.Join(dir, NativeMessagingHost+".json")
 		if err := os.WriteFile(dst, data, 0o644); err != nil {
-			return registered, fmt.Errorf("no se pudo escribir %s: %w", dst, err)
+			return registered, fmt.Errorf("could not write %s: %w", dst, err)
 		}
 		registered = append(registered, dst)
 	}
 
-	// Ningún navegador conocido: dejar el manifest en la ruta por defecto de
-	// Chrome para que el usuario lo mueva si usa otro.
+	// No known browser: leave the manifest in Chrome's default path so that the
+	// user can move it if they use another one.
 	if len(registered) == 0 && len(candidates) > 0 {
 		dir := candidates[0]
 		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return nil, fmt.Errorf("no se pudo crear %s: %w", dir, err)
+			return nil, fmt.Errorf("could not create %s: %w", dir, err)
 		}
 		dst := filepath.Join(dir, NativeMessagingHost+".json")
 		if err := os.WriteFile(dst, data, 0o644); err != nil {
-			return nil, fmt.Errorf("no se pudo escribir %s: %w", dst, err)
+			return nil, fmt.Errorf("could not write %s: %w", dst, err)
 		}
 		registered = append(registered, dst)
 	}
 	return registered, nil
 }
 
-// unregisterBrowsers elimina el manifest de todas las rutas candidatas
-// (ignora las que no existen).
+// unregisterBrowsers removes the manifest from all candidate paths (ignores the
+// ones that do not exist).
 func unregisterBrowsers() {
 	for _, dir := range nmCandidateDirs() {
 		p := filepath.Join(dir, NativeMessagingHost+".json")
 		if err := os.Remove(p); err == nil {
-			fmt.Printf("Eliminado: %s\n", p)
+			fmt.Printf("Removed: %s\n", p)
 		}
 	}
 }

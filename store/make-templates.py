@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-# make-templates.py — Genera plantillas SVG 1280×800 para las capturas de la
-# Chrome Web Store, con el fondo de marca de WireGuardExt y un área marcada
-# donde pegar la captura.
+# make-templates.py — Generates 1280×800 SVG templates for the Chrome Web Store
+# screenshots, with the WireGuardExt brand background and a marked area where
+# the screenshot goes.
 #
-# Uso:
+# Usage:
 #   python3 store/make-templates.py
 #
-# Produce un .svg por captura en store/screenshots/, con el mismo nombre base
-# que la imagen final (solo cambia la extensión). Edita cada SVG en Inkscape,
-# pega tu captura en el área punteada y exporta a PNG a 1280×800.
+# Produces one .svg per screenshot in store/screenshots/, with the same base name
+# as the final image (only the extension changes). Edit each SVG in Inkscape,
+# paste your screenshot into the dashed area and export to PNG at 1280×800.
 
 import os
 
 OUT_DIR = os.path.join(os.path.dirname(__file__), "screenshots")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# --- Tokens de diseño (coinciden con la UI de la extensión) ---
+# --- Design tokens (they match the extension UI) ---
 BG_TOP = "#0f1115"
 BG_BOTTOM = "#181b22"
 ACCENT = "#4c8eff"
@@ -27,13 +27,13 @@ W, H = 1280, 800
 
 
 def shield(cx, cy, r):
-    """Escudo azul con punto central (marca de la extensión)."""
+    """Blue shield with a central dot (the extension's brand mark)."""
     return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{ACCENT}"/>' \
            f'<circle cx="{cx}" cy="{cy}" r="{r*0.34}" fill="{BG_TOP}"/>'
 
 
 def header(title, subtitle):
-    """Marca arriba-izquierda + título y subtítulo centrados."""
+    """Brand mark at the top left + centered title and subtitle."""
     return f"""
     <g id="header">
       {shield(64, 56, 16)}
@@ -46,33 +46,33 @@ def header(title, subtitle):
 def footer():
     return f"""
     <text x="{W/2}" y="772" text-anchor="middle" font-family="sans-serif" font-size="13" fill="{DIM}">
-      github.com/yoprogramo/wireguardext  ·  pega tu captura en el área punteada y exporta a PNG 1280×800
+      github.com/yoprogramo/wireguardext  ·  paste your screenshot into the dashed area and export to PNG 1280×800
     </text>"""
 
 
 def placeholder(x, y, w, h, label):
-    """Área punteada donde pegar la captura."""
+    """Dashed area where the screenshot goes."""
     cx, cy = x + w / 2, y + h / 2
     return f"""
     <g id="placeholder">
       <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12"
             fill="none" stroke="{ACCENT}" stroke-width="2" stroke-dasharray="10 8"/>
       <text x="{cx}" y="{cy - 8}" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="600" fill="{DIM}">{label}</text>
-      <text x="{cx}" y="{cy + 20}" text-anchor="middle" font-family="sans-serif" font-size="15" fill="{DIM}">Pega aquí la captura</text>
+      <text x="{cx}" y="{cy + 20}" text-anchor="middle" font-family="sans-serif" font-size="15" fill="{DIM}">Paste the screenshot here</text>
     </g>"""
 
 
 def wide_template(title, subtitle, label):
-    """Plantilla para capturas anchas (página completa: options/form/onboarding).
-    La captura ya incluye el marco del navegador, así que el área es un rectángulo limpio."""
+    """Template for wide screenshots (full page: options/form/onboarding).
+    The screenshot already includes the browser frame, so the area is a clean rectangle."""
     body = placeholder(60, 180, 1160, 560, label)
     return svg(title, subtitle, body)
 
 
 def popup_template(title, subtitle, label):
-    """Plantilla para capturas del popup. Dibuja un escritorio/navegador de fondo
-    y sitúa el área del popup arriba-derecha, como en Chrome."""
-    # Ventana del navegador simulada.
+    """Template for popup screenshots. Draws a desktop/browser background and
+    places the popup area at the top right, as in Chrome."""
+    # Simulated browser window.
     win_x, win_y, win_w, win_h = 60, 180, 1160, 560
     bar_h = 40
     browser = f"""
@@ -87,16 +87,16 @@ def popup_template(title, subtitle, label):
       <rect x="{win_x + 140}" y="{win_y + 10}" width="520" height="22" rx="11" fill="none" stroke="{BORDER}"/>
       <text x="{win_x + 160}" y="{win_y + 26}" font-family="sans-serif" font-size="13" fill="{DIM}">chrome-extension://…</text>
     </g>"""
-    # Área del popup: arriba-derecha, donde aparece en Chrome.
+    # Popup area: top right, where it appears in Chrome.
     popup = placeholder(820, 240, 360, 480, label)
     return svg(title, subtitle, browser + popup)
 
 
 def svg(title, subtitle, body):
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<!-- Plantilla 1280×800 para {title}.
-     Edita en Inkscape: importa/pega tu captura, ajústala al área punteada,
-     y exporta a PNG (Archivo → Exportar PNG) a 1280×800 con el mismo nombre base. -->
+<!-- 1280×800 template for {title}.
+     Edit in Inkscape: import/paste your screenshot, fit it to the dashed area,
+     and export to PNG (File → Export PNG) at 1280×800 with the same base name. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -106,7 +106,7 @@ def svg(title, subtitle, body):
   </defs>
 
   <rect width="{W}" height="{H}" fill="url(#bg)"/>
-  <!-- acento sutil -->
+  <!-- subtle accent -->
   <rect y="0" width="{W}" height="4" fill="{ACCENT}"/>
 
   {header(title, subtitle)}
@@ -117,11 +117,11 @@ def svg(title, subtitle, body):
 
 
 SHOTS = [
-    # (nombre_base, título, subtítulo, etiqueta del área, layout)
+    # (base_name, title, subtitle, area label, layout)
     ("01-popup-connected", "Connected — tunnel active",
-     "Badge «Connected», SOCKS5 address visible", "Popup capture", "popup"),
+     "Connection details and one-click disconnect", "Popup capture", "popup"),
     ("02-popup-disconnected", "Disconnected — ready to connect",
-     "Profile selector + «Connect» button", "Popup capture", "popup"),
+     "Profile selector, auto-connect and blocking switches", "Popup capture", "popup"),
     ("03-options-list", "Manage your VPN profiles",
      "Multiple profiles with endpoints", "Screenshot", "wide"),
     ("04-options-form", "Create or edit a profile",

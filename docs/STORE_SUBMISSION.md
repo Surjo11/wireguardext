@@ -1,60 +1,64 @@
 # Chrome Web Store — Submission guide
 
-Guía paso a paso para publicar WireGuardExt en la Chrome Web Store (CWS). Los
-campos están pensados para pasar la **revisión humana**, que es más estricta
-para extensiones con permisos `proxy` + `nativeMessaging`.
+Step-by-step guide to publishing WireGuardExt on the Chrome Web Store (CWS). The
+fields are written to pass **human review**, which is stricter for extensions with
+the `proxy` + `nativeMessaging` permissions.
 
-> Antes de empezar, activa **GitHub Pages** en este repo (Settings → Pages →
-> Source: `main` / carpeta `/docs`). Esto publica la política de privacidad en
-> `https://yoprogramo.github.io/wireguardext/`, URL necesaria en el paso 4.
+> This guide comes from the original project, and its links point there. To publish
+> a fork, replace them with your own. The fixed ID and its key belong to the
+> original store item, so a new item gets a different ID.
 
----
-
-## 0. Cuenta de desarrollador
-
-- Ve a <https://chrome.google.com/webstore/devportal/>.
-- Inicia sesión con la cuenta de Google que publicará la extensión.
-- Paga la **tarifa única de 5 USD** (verificación de identidad obligatoria;
-  tarjeta y, según la región, verificación por teléfono).
+> Before you start, enable **GitHub Pages** in this repo (Settings → Pages →
+> Source: `main` / `/docs` folder). This publishes the privacy policy at
+> `https://yoprogramo.github.io/wireguardext/`, a URL needed in step 3.
 
 ---
 
-## 1. Crear el item y subir el .zip
+## 0. Developer account
+
+- Go to <https://chrome.google.com/webstore/devportal/>.
+- Sign in with the Google account that will publish the extension.
+- Pay the **one-time 5 USD fee** (identity verification is mandatory; card and,
+  depending on the region, phone verification).
+
+---
+
+## 1. Create the item and upload the .zip
 
 ```bash
-./build/package.sh extension     # genera dist/wireguardext-extension-vX.Y.Z.zip
+./build/package.sh extension     # generates dist/wireguardext-extension-vX.Y.Z.zip
 ```
 
-- En el dashboard → **Add new item** → arrastra
-  `dist/wireguardext-extension-v0.2.0.zip`.
-- **Importante:** sube el `.zip` (no «cargar descomprimida»). Solo el zip
-  publicado pasa por revisión y recibe un ID estable.
+- In the dashboard → **Add new item** → drag in
+  `dist/wireguardext-extension-vX.Y.Z.zip`.
+- **Important:** upload the `.zip` (not "load unpacked"). Only the published zip
+  goes through review and receives a stable ID.
 
 ---
 
-## 2. Store listing (ficha)
+## 2. Store listing
 
-| Campo | Valor |
+| Field | Value |
 |---|---|
-| **Name** | `WireGuardExt` (se toma del `name` del manifest; el listing puede sobreescribirlo) |
+| **Name** | `WireGuardExt` (taken from the manifest's `name`; the listing can override it) |
 | **Summary** (≤132 chars) | `Route only this browser's traffic through a WireGuard tunnel, without affecting the rest of the system.` |
 | **Category** | `Productivity` |
-| **Language** | `English`; añade `Spanish` como traducción adicional |
+| **Language** | `English`; add `Spanish` as an additional translation |
 | **Icon** (128×128) | `extension/icons/icon-128.png` |
-| **Screenshots** | 1–5 imágenes (ver `store/README.md`). Mínimo 1 obligatorio. |
-| **Small promo tile** (440×280) | Opcional pero recomendado. |
-| **Marquee promo** (1400×560) | Opcional. |
+| **Screenshots** | 1–5 images (see `store/README.md`). At least 1 is mandatory. |
+| **Small promo tile** (440×280) | Optional but recommended. |
+| **Marquee promo** (1400×560) | Optional. |
 
-### Texto descriptivo (Description)
+### Description text
 
-Usa el borrador de `store/README.md` (sección «Description»). Pégalo aquí.
+Use the draft in `store/README.md` ("Description" section). Paste it here.
 
 ---
 
-## 3. Privacy practices  ⚠️ **la parte más crítica**
+## 3. Privacy practices  ⚠️ **the most critical part**
 
-Pestaña **Privacy practices** del item. Es lo que más revisa el equipo de
-Chrome para permisos sensibles.
+The item's **Privacy practices** tab. This is what the Chrome team reviews most
+closely for sensitive permissions.
 
 ### 3a. Privacy policy URL
 
@@ -62,29 +66,32 @@ Chrome para permisos sensibles.
 https://yoprogramo.github.io/wireguardext/
 ```
 
-(Servida por GitHub Pages desde `docs/index.html`; el contenido está en
+(Served by GitHub Pages from `docs/index.html`; the content is in
 `docs/PRIVACY.md`.)
 
 ### 3b. Permission justification
 
-Para **cada** permiso, indica por qué es necesario y si expone datos sensibles:
+For **each** permission, state why it is needed and whether it exposes sensitive data:
 
 - **`proxy`** — *To route the browser's traffic through the user's own
   WireGuard SOCKS5 tunnel running locally, and to restore the direct
   connection when the user disconnects. Does not intercept or read page
-  content.* — No recopila datos.
+  content.* — Collects no data.
 - **`storage`** — *To save the user's WireGuard profiles and connection
   state locally on their device, so the configuration persists across
-  browser restarts.* — Almacena localmente credenciales del usuario; no se
-  envían a ningún servidor del desarrollador.
+  browser restarts.* — Stores the user's credentials locally; they are not
+  sent to any developer server.
 - **`nativeMessaging`** — *To communicate with the local companion host
   application (the user installs it separately) that runs the userspace
   wireproxy WireGuard client. Communication is local (stdin/stdout), not a
-  network socket.* — No recopila datos.
+  network socket.* — Collects no data.
+- **`webNavigation`** — *To notice which tabs failed to load while waiting for
+  the VPN to connect, so that only those tabs are reloaded. Page addresses are
+  not used or stored.* — Collects no data.
 
 ### 3c. Single purpose
 
-Campo obligatorio (≤132 chars). Una frase que describa el único propósito:
+Mandatory field (≤132 chars). One sentence describing the single purpose:
 
 ```
 Route browser traffic through a user-configured WireGuard VPN tunnel, without affecting system-wide networking.
@@ -100,66 +107,63 @@ Route browser traffic through a user-configured WireGuard VPN tunnel, without af
 - **Location:** No.
 - **Web history:** No.
 - **User activity / website content:** No.
-- Marca **“I do not sell or transfer user data to third parties.”**
-- Marca **“I do not use or transfer user data for purposes unrelated to my
-  item's single purpose.”**
+- Check **"I do not sell or transfer user data to third parties."**
+- Check **"I do not use or transfer user data for purposes unrelated to my
+  item's single purpose."**
 
-> Como no declaras ningún permiso que use datos, aparecerás en la categoría
-> de extensión que **no requiere divulgación de ventas de datos**. Esto ayuda
-> a pasar la revisión.
+> Since you declare no permission that uses data, you will appear in the category
+> of extensions that **do not require disclosure of data sales**. This helps pass
+> the review.
 
 ### 3e. Remote code
 
-- Marca **“No, I am not using remote code.”** — La extensión no carga ni
-  ejecuta código externo (sin `eval`, sin scripts remotos; verificado por CI).
+- Check **"No, I am not using remote code."** — The extension neither loads nor
+  runs external code (no `eval`, no remote scripts).
 
 ---
 
 ## 4. Distribution
 
-- **Visibility:** elige `Public` (aparece en búsquedas) o `Unlisted`
-  (instalable solo con enlace directo). `Unlisted` es útil para hacer
-  pruebas con usuarios elegidos antes de hacerla pública.
-- **Regions:** por defecto todas; puedes limitarlas.
+- **Visibility:** choose `Public` (appears in searches) or `Unlisted`
+  (installable only with a direct link). `Unlisted` is useful for testing with
+  chosen users before making it public.
+- **Regions:** all by default; you can limit them.
 
 ---
 
-## 5. El ID del host: ya resuelto
+## 5. The host ID: already solved
 
-El ID de extensión de WireGuardExt es **fijo**:
-`ngfheojelhaaceelejicpkdfagmhkoam`. Está horneado en el manifest del host que
-genera `wireguardext-host install`, así que el usuario no introduce ningún ID
-en ningún momento.
+WireGuardExt's extension ID is **fixed**:
+`ngfheojelhaaceelejicpkdfagmhkoam`. It is baked into the host manifest generated
+by `wireguardext-host install`, so the user never enters an ID.
 
-El flujo de instalación del host (lo gestiona el propio binario, auto-instalable):
+The host installation flow (handled by the self-installing binary itself):
 
 ```bash
-# Instalador de un comando (lo que muestra la página de onboarding de la extensión)
+# One-command installer (what the extension's onboarding page shows)
 curl -fsSL https://yoprogramo.github.io/wireguardext/install.sh | bash   # Linux/macOS
 irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex          # Windows
 ```
 
-> En Windows, el instalador de un comando se ejecuta vía `Invoke-Expression`,
-> por lo que la ExecutionPolicy (deshabilitada por defecto) no bloquea nada.
-> La instalación manual tampoco necesita PowerShell: se ejecuta directamente
-> `wireguardext-host.exe install` desde cmd o el explorador de archivos.
+> On Windows, the one-command installer runs through `Invoke-Expression`, so the
+> ExecutionPolicy (restricted by default) blocks nothing. Manual installation does
+> not need PowerShell either: run `wireguardext-host.exe install` directly from cmd.
 
-> **Nota sobre el ID fijo:** se consigue con la clave pública (`"key"`) en
-> `extension/manifest.json`, extraída del `.crx` publicado por la CWS. El
-> `.zip` que se sube a la tienda se genera sin ese campo (ver
-> `build/package.sh`), porque Google rechaza paquetes con `key` embebida; la
-> clave solo se conserva en el árbol de fuentes y en el `.zip` de las releases
-> para cargas descomprimidas.
+> **Note on the fixed ID:** it is achieved with the public key (`"key"`) in
+> `extension/manifest.json`, extracted from the `.crx` published by the CWS. The
+> `.zip` uploaded to the store is generated without that field (see
+> `build/package.sh`), because Google rejects packages with an embedded `key`; the
+> key is only kept in the source tree, for unpacked loads.
 
 ---
 
-## 6. Checklist final
+## 6. Final checklist
 
-- [ ] `manifest.json` con `version`, `default_locale`, `homepage_url`.
-- [ ] `.zip` regenerado con `./build/package.sh extension`.
-- [ ] GitHub Pages activo y la URL de privacidad responde (`200 OK`).
-- [ ] Privacy practices rellenada (single purpose + justificaciones + todas
-      las declaraciones de datos en «No»).
-- [ ] Al menos 1 screenshot subido (1280×800 o 640×400).
-- [ ] Icono 128×128 subido.
-- [ ] Sin código remoto (verificado por CI / revisión manual).
+- [ ] `manifest.json` with `version`, `default_locale`, `homepage_url`.
+- [ ] `.zip` regenerated with `./build/package.sh extension`.
+- [ ] GitHub Pages active and the privacy URL responds (`200 OK`).
+- [ ] Privacy practices filled in (single purpose + justifications + all data
+      declarations set to "No").
+- [ ] At least 1 screenshot uploaded (1280×800 or 640×400).
+- [ ] 128×128 icon uploaded.
+- [ ] No remote code (manual review).

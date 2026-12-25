@@ -1,13 +1,13 @@
-// options.js — Lógica de la página de configuración: CRUD de perfiles.
+// options.js — Settings page logic: profile CRUD.
 import * as storage from "../lib/storage.js";
 import { validateProfile } from "../lib/validate.js";
 import { importConfFiles, profileToConf } from "../lib/conf.js";
 import { applyI18n, t } from "../lib/i18n.js";
 
-// Traducir las cadenas estáticas del HTML.
+// Translate the static strings in the HTML.
 applyI18n(document);
 
-// --- Referencias del DOM ---
+// --- DOM references ---
 const $ = (id) => document.getElementById(id);
 const profileList = $("profile-list");
 const emptyHint = $("empty-hint");
@@ -15,7 +15,7 @@ const formSection = $("form-section");
 const formTitle = $("form-title");
 const form = $("profile-form");
 
-// --- Render de la lista ---
+// --- List rendering ---
 
 async function renderList() {
   const profiles = await storage.getProfiles();
@@ -63,10 +63,10 @@ function escapeHtml(s) {
   return div.innerHTML;
 }
 
-// --- Formulario (alta / edición) ---
+// --- Form (create / edit) ---
 
 function showForm(profile) {
-  // Rellenar campos.
+  // Fill in the fields.
   $("id").value = profile?.id ?? "";
   $("name").value = profile?.name ?? "";
   $("privateKey").value = profile?.interface?.privateKey ?? "";
@@ -159,7 +159,7 @@ async function removeProfile(profile) {
   await renderList();
 }
 
-// --- Importar .conf ---
+// --- Import .conf ---
 
 $("btn-import").addEventListener("click", () => $("import-file").click());
 
@@ -167,10 +167,10 @@ $("import-file").addEventListener("change", async (e) => {
   const files = [...e.target.files];
   if (files.length === 0) return;
   await doImport(files);
-  e.target.value = ""; // permite reimportar el mismo fichero
+  e.target.value = ""; // allows re-importing the same file
 });
 
-/** Soporta drag & drop sobre la lista de perfiles. */
+/** Supports drag & drop onto the profile list. */
 const listEl = $("profile-list");
 listEl.addEventListener("dragover", (e) => {
   e.preventDefault();
@@ -203,7 +203,7 @@ async function doImport(files) {
   }
 }
 
-// --- Exportar .conf ---
+// --- Export .conf ---
 
 function exportProfile(profile) {
   const conf = profileToConf(profile);
@@ -211,7 +211,7 @@ function exportProfile(profile) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = sanitizeFilename(profile.name || "perfil") + ".conf";
+  a.download = sanitizeFilename(profile.name || t("fallback_profile")) + ".conf";
   a.click();
   URL.revokeObjectURL(url);
 }

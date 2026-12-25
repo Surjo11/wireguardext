@@ -1,31 +1,31 @@
-# install.ps1 — wrapper de desarrollo para instalar el host de WireGuardExt.
+# install.ps1 — development wrapper for installing the WireGuardExt host.
 #
-# La instalación la hace el propio binario del host (subcomando "install",
-# ver host/install.go): copia el .exe a %LOCALAPPDATA%\wireguardext\, genera
-# el manifest de Native Messaging con el ID fijo de la extensión
-# (ngfheojelhaaceelejicpkdfagmhkoam) y lo registra en Chrome y Edge (HKCU,
-# sin administrador). Este script solo localiza el binario (o lo compila con
-# Go si hace falta) y le pasa el subcomando.
+# The host binary does the installation itself ("install" subcommand, see
+# host/install.go): it copies the .exe to %LOCALAPPDATA%\wireguardext\, generates
+# the Native Messaging manifest with the fixed extension ID
+# (ngfheojelhaaceelejicpkdfagmhkoam) and registers it in Chrome and Edge (HKCU,
+# without administrator rights). This script only locates the binary (or builds
+# it with Go if needed) and passes it the subcommand.
 #
-# Uso (PowerShell):
-#   .\install.ps1                       # instala con el ID fijo de la extensión
-#   .\install.ps1 --extension-id <id>   # sobrescribe el ID (desarrollo)
+# Usage (PowerShell):
+#   .\install.ps1                       # installs with the fixed extension ID
+#   .\install.ps1 --extension-id <id>   # overrides the ID (development)
 #
-# Usuario final: no necesitas este script ni PowerShell. Descarga el .zip de
-# la release, extráelo y ejecuta  .\wireguardext-host.exe install
-# (o usa el instalador de un comando:  irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex).
+# End users: you do not need this script or PowerShell. Download the release
+# .zip, extract it and run  .\wireguardext-host.exe install
+# (or use the one-command installer:  irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex).
 #
 # ---------------------------------------------------------------------------
-# ¿No te deja ejecutar este script? (error "no se puede cargar porque la
-# ejecución de scripts está deshabilitada en este sistema")
+# Not allowed to run this script? (error "cannot be loaded because running
+# scripts is disabled on this system")
 #
-# Windows trae ExecutionPolicy restringida por defecto. Opciones:
+# Windows ships with a restricted ExecutionPolicy by default. Options:
 #
-#   A) Ejecutar esta vez sin cambiar la global (recomendado, solo esta sesión):
+#   A) Run it this once without changing the global policy (recommended):
 #        powershell -ExecutionPolicy Bypass -File .\install.ps1
 #
-#   B) Saltarla por completo: el binario .exe se autoinstala, no hace falta
-#      PowerShell. Extrae el .zip de la release y ejecuta:
+#   B) Skip it altogether: the .exe binary is self-installing, so PowerShell is
+#      not needed. Extract the release .zip and run:
 #        .\wireguardext-host.exe install
 # ---------------------------------------------------------------------------
 
@@ -38,9 +38,9 @@ $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $ProjectDir = Split-Path -Parent $ScriptDir
 
-# --- Localizar el binario del host ---
-# Orden de búsqueda: junto a este script (paquete de release), en host\
-# (árbol de desarrollo) y, como último recurso, construirlo con Go.
+# --- Locate the host binary ---
+# Search order: next to this script (release package), in host\ (development
+# tree) and, as a last resort, build it with Go.
 $HostBin = $null
 foreach ($cand in @(
         (Join-Path $ScriptDir "wireguardext-host.exe"),
@@ -52,14 +52,14 @@ foreach ($cand in @(
 
 if (-not $HostBin) {
     if (Get-Command go -ErrorAction SilentlyContinue) {
-        Write-Host "Construyendo el host con Go..." -ForegroundColor Yellow
+        Write-Host "Building the host with Go..." -ForegroundColor Yellow
         $out = Join-Path $ProjectDir "host\wireguardext-host.exe"
         Push-Location (Join-Path $ProjectDir "host")
         go build -o $out .
         Pop-Location
         $HostBin = $out
     } else {
-        Write-Error "No se encontro el binario del host ni Go para construirlo. Descarga el paquete de la release: https://github.com/yoprogramo/wireguardext/releases/latest"
+        Write-Error "Neither the host binary nor Go to build it was found. Download the release package: https://github.com/yoprogramo/wireguardext/releases/latest"
         exit 1
     }
 }

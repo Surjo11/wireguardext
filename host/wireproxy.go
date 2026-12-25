@@ -14,22 +14,22 @@ import (
 	"golang.zx2c4.com/wireguard/device"
 )
 
-// wireproxyManager controla el ciclo de vida de un único túnel wireproxy.
-// Solo puede haber uno activo a la vez (decisión de diseño: una VPN activa).
-// Es seguro para uso concurrente.
+// wireproxyManager controls the life cycle of a single wireproxy tunnel.
+// Only one can be active at a time (design decision: one active VPN).
+// It is safe for concurrent use.
 type wireproxyManager struct {
 	mu        sync.Mutex
-	vt        *wp.VirtualTun // túnel activo, o nil si no hay
-	active    *Profile       // perfil en uso, o nil
-	socksLn   net.Listener   // listener SOCKS5 (lo creamos nosotros para poder cerrarlo)
-	socksPort int            // puerto SOCKS5 en escucha
+	vt        *wp.VirtualTun // active tunnel, or nil if there is none
+	active    *Profile       // profile in use, or nil
+	socksLn   net.Listener   // SOCKS5 listener (we create it ourselves so we can close it)
+	socksPort int            // SOCKS5 listening port
 }
 
 var manager = &wireproxyManager{}
 
-// Start arranca wireproxy con el perfil dado y un listener SOCKS5 en 127.0.0.1.
-// socksPort=0 significa "asignar puerto automáticamente". Devuelve el puerto real.
-// Si ya hay un túnel activo, se detiene primero (no coexisten dos).
+// Start starts wireproxy with the given profile and a SOCKS5 listener on 127.0.0.1.
+// socksPort=0 means "assign a port automatically". Returns the actual port.
+// If a tunnel is already active, it is stopped first (two never coexist).
 func (m *wireproxyManager) Start(p *Profile, socksPort int) (int, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -40,38 +40,38 @@ func (m *wireproxyManager) Start(p *Profile, socksPort int) (int, error) {
 
 	conf, err := buildConfiguration(p, socksPort)
 	if err != nil {
-		return 0, fmt.Errorf("configuración inválida: %w", err)
+		return 0, fmt.Errorf("invalid configuration: %w", err)
 	}
 
-	// Crear nosotros el listener TCP para poder cerrarlo en Stop (wireproxy
-	// usaría ListenAndServe que no expone el listener y llama log.Fatal al fallar).
+	// Create the TCP listener ourselves so that Stop can close it (wireproxy would
+	// use ListenAndServe, which does not expose the listener and calls log.Fatal on failure).
 	if socksPort == 0 {
 		socksPort = defaultSocksPort
 	}
 	addr := fmt.Sprintf("127.0.0.1:%d", socksPort)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		return 0, fmt.Errorf("no se pudo abrir SOCKS5 en %s: %w", addr, err)
+		return 0, fmt.Errorf("could not open SOCKS5 on %s: %w", addr, err)
 	}
 	realPort := ln.Addr().(*net.TCPAddr).Port
 
-	// Arrancar el túnel WireGuard (userspace, vía wireproxy como librería).
-	// LogLevel -1 = sin logs verbose.
+	// Start the WireGuard tunnel (userspace, via wireproxy as a library).
+	// LogLevel -1 = no verbose logs.
 	vt, err := wp.StartWireguard(conf, -1)
 	if err != nil {
 		ln.Close()
-		return 0, fmt.Errorf("no se pudo iniciar wireguard: %w", err)
+		return 0, fmt.Errorf("could not start wireguard: %w", err)
 	}
 
-	// Construir el servidor SOCKS5 igual que hace wireproxy internamente,
-	// pero sirviendo sobre NUESTRO listener.
+	// Build the SOCKS5 server the same way wireproxy does internally, but serving
+	// on OUR listener.
 	server := buildSocks5Server(p, vt)
 	go func() {
-		_ = server.Serve(ln) // devuelve error al cerrar el listener; lo ignoramos
+		_ = server.Serve(ln) // returns an error when the listener closes; ignored
 	}()
 
-	// WireGuard no negocia hasta que hay tráfico. Forzamos el primer handshake para
-	// que Handshake() pueda confirmar que el servidor responde.
+	// WireGuard does not negotiate until there is traffic. Force the first handshake
+	// so that Handshake() can confirm that the server responds.
 	requestHandshake(vt.Dev, conf.Device.Peers[0].PublicKey)
 
 	m.vt = vt
@@ -81,13 +81,13 @@ func (m *wireproxyManager) Start(p *Profile, socksPort int) (int, error) {
 	return realPort, nil
 }
 
-// buildSocks5Server replica la configuración que wireproxy aplica en
-// Socks5Config.SpawnRoutine, pero sobre un servidor propio que usa el
-// netstack del VirtualTun para dial y resolución DNS a través del túnel.
+// buildSocks5Server replicates the configuration that wireproxy applies in
+// Socks5Config.SpawnRoutine, but on our own server, which uses the VirtualTun's
+// netstack for dialing and DNS resolution through the tunnel.
 func buildSocks5Server(p *Profile, vt *wp.VirtualTun) *socks5.Server {
 	var authMethods []socks5.Authenticator
-	// Soporte de credenciales opcional (no se exponen en la UI aún, pero
-	// dejamos el hook para el futuro).
+	// Optional credentials support (not exposed in the UI yet, but we leave the
+	// hook for the future).
 	authMethods = append(authMethods, socks5.NoAuthAuthenticator{})
 	return socks5.NewServer(
 		socks5.WithDial(vt.Tnet.DialContext),
@@ -96,7 +96,7 @@ func buildSocks5Server(p *Profile, vt *wp.VirtualTun) *socks5.Server {
 	)
 }
 
-// Stop detiene el túnel activo, si lo hay. Idempotente.
+// Stop stops the active tunnel, if any. Idempotent.
 func (m *wireproxyManager) Stop() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -107,11 +107,11 @@ func (m *wireproxyManager) stopLocked() {
 	if m.vt == nil {
 		return
 	}
-	// 1. Cerrar el listener SOCKS5 (deja de aceptar conexiones del navegador).
+	// 1. Close the SOCKS5 listener (stops accepting browser connections).
 	if m.socksLn != nil {
 		m.socksLn.Close()
 	}
-	// 2. Cerrar el device WireGuard (cierra binds UDP, detiene goroutines).
+	// 2. Close the WireGuard device (closes UDP binds, stops goroutines).
 	if m.vt.Dev != nil {
 		m.vt.Dev.Close()
 	}
@@ -121,15 +121,15 @@ func (m *wireproxyManager) stopLocked() {
 	m.socksPort = 0
 }
 
-// Status devuelve el estado actual del túnel.
+// Status returns the current state of the tunnel.
 func (m *wireproxyManager) Status() (running bool, socksPort int, profileName string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.vt != nil, m.socksPort, profileNameOf(m.active)
 }
 
-// Handshake indica si el servidor WireGuard ya ha respondido: "done" si se ha
-// completado alguna negociación, "pending" si aún no, "" si no hay túnel.
+// Handshake reports whether the WireGuard server has responded yet: "done" if a
+// negotiation has completed, "pending" if not yet, "" if there is no tunnel.
 func (m *wireproxyManager) Handshake() string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -148,8 +148,8 @@ func (m *wireproxyManager) Handshake() string {
 	return "pending"
 }
 
-// requestHandshake inicia la negociación con el peer sin esperar a que haya
-// tráfico. Es best effort: wireguard-go reintenta por su cuenta cada 5 s.
+// requestHandshake starts the negotiation with the peer without waiting for
+// traffic. It is best effort: wireguard-go retries on its own every 5 s.
 func requestHandshake(dev *device.Device, publicKeyHex string) {
 	var key device.NoisePublicKey
 	if err := key.FromHex(publicKeyHex); err != nil {
@@ -167,28 +167,28 @@ func profileNameOf(p *Profile) string {
 	return p.Name
 }
 
-// defaultSocksPort es el puerto SOCKS5 por defecto si el caller pide auto (0).
+// defaultSocksPort is the default SOCKS5 port if the caller asks for auto (0).
 const defaultSocksPort = 8869
 
-// buildConfiguration construye la estructura Configuration de wireproxy a partir
-// de un Profile, en memoria, sin escribir ficheros.
+// buildConfiguration builds wireproxy's Configuration struct from a Profile, in
+// memory, without writing files.
 func buildConfiguration(p *Profile, socksPort int) (*wp.Configuration, error) {
 	if p == nil {
-		return nil, fmt.Errorf("perfil vacío")
+		return nil, fmt.Errorf("empty profile")
 	}
 
 	// --- Interface (DeviceConfig) ---
 	if p.Interface.PrivateKey == "" {
-		return nil, fmt.Errorf("falta PrivateKey")
+		return nil, fmt.Errorf("missing PrivateKey")
 	}
 	if p.Interface.Address == "" {
-		return nil, fmt.Errorf("falta Address")
+		return nil, fmt.Errorf("missing Address")
 	}
 
-	// Las claves del .conf (y de nuestra UI) vienen en base64, pero la
-	// interfaz IPC UAPI de WireGuard espera hex (private_key=… en
-	// wireproxy.CreateIPCRequest). Hay que convertir, igual que hace
-	// wireproxy al leer un .conf (config.go::encodeBase64ToHex).
+	// The keys in the .conf (and in our UI) come in base64, but WireGuard's UAPI
+	// IPC interface expects hex (private_key=… in wireproxy.CreateIPCRequest).
+	// They must be converted, just as wireproxy does when reading a .conf
+	// (config.go::encodeBase64ToHex).
 	secretHex, err := base64KeyToHex(p.Interface.PrivateKey, "PrivateKey")
 	if err != nil {
 		return nil, err
@@ -196,37 +196,37 @@ func buildConfiguration(p *Profile, socksPort int) (*wp.Configuration, error) {
 
 	addrs, err := p.toWireguardDeviceAddresses()
 	if err != nil {
-		return nil, fmt.Errorf("Address inválida %q: %w", p.Interface.Address, err)
+		return nil, fmt.Errorf("invalid Address %q: %w", p.Interface.Address, err)
 	}
 
 	mtu := p.Interface.MTU
 	if mtu == 0 {
-		mtu = 1400 // default de wireproxy
+		mtu = 1400 // wireproxy's default
 	}
 
 	var dnsAddrs []netip.Addr
 	if p.Interface.DNS != "" {
 		dns, err := netip.ParseAddr(p.Interface.DNS)
 		if err != nil {
-			return nil, fmt.Errorf("DNS inválido %q: %w", p.Interface.DNS, err)
+			return nil, fmt.Errorf("invalid DNS %q: %w", p.Interface.DNS, err)
 		}
 		dnsAddrs = []netip.Addr{dns}
 	}
 
 	// --- Peer ---
 	if p.Peer.PublicKey == "" {
-		return nil, fmt.Errorf("falta PublicKey del peer")
+		return nil, fmt.Errorf("missing peer PublicKey")
 	}
 	if p.Peer.Endpoint == "" {
-		return nil, fmt.Errorf("falta Endpoint del peer")
+		return nil, fmt.Errorf("missing peer Endpoint")
 	}
 
 	publicHex, err := base64KeyToHex(p.Peer.PublicKey, "PublicKey")
 	if err != nil {
 		return nil, err
 	}
-	// PreSharedKey es opcional; si no viene, wireproxy exige el valor
-	// "todo ceros" en hex (lo normaliza en config.go::ParsePeer).
+	// PreSharedKey is optional; if absent, wireproxy requires the "all zeros"
+	// value in hex (it normalizes it in config.go::ParsePeer).
 	presharedHex := "0000000000000000000000000000000000000000000000000000000000000000"
 	if p.Peer.PresharedKey != "" {
 		presharedHex, err = base64KeyToHex(p.Peer.PresharedKey, "PreSharedKey")
@@ -244,20 +244,20 @@ func buildConfiguration(p *Profile, socksPort int) (*wp.Configuration, error) {
 		entry = strings.TrimSpace(entry)
 		prefix, err := netip.ParsePrefix(entry)
 		if err != nil {
-			return nil, fmt.Errorf("AllowedIPs inválido %q: %w", entry, err)
+			return nil, fmt.Errorf("invalid AllowedIPs %q: %w", entry, err)
 		}
 		allowedPrefixes = append(allowedPrefixes, prefix)
 	}
 
-	// El endpoint puede ser "host:puerto" con host como IP o como nombre DNS.
-	// wireguard-go (vía IpcSet) solo acepta "IP:puerto", así que resolvemos
-	// el hostname aquí. Es lo mismo que hace wireproxy al leer un .conf
-	// (config.go::resolveIPPAndPort). La resolución es puntual, en el momento
-	// de conectar; no se cachea ni se renueva (WireGuard ya refresca la
-	// dirección del endpoint conforme habla con el peer).
+	// The endpoint can be "host:port" with host as an IP or a DNS name.
+	// wireguard-go (via IpcSet) only accepts "IP:port", so we resolve the hostname
+	// here. This is what wireproxy does when reading a .conf
+	// (config.go::resolveIPPAndPort). It is resolved once, when connecting; it is
+	// neither cached nor renewed (WireGuard already refreshes the endpoint address
+	// as it talks to the peer).
 	endpoint, err := resolveHostPort(p.Peer.Endpoint)
 	if err != nil {
-		return nil, fmt.Errorf("Endpoint %q no se pudo resolver: %w", p.Peer.Endpoint, err)
+		return nil, fmt.Errorf("could not resolve Endpoint %q: %w", p.Peer.Endpoint, err)
 	}
 
 	peer := wp.PeerConfig{
@@ -276,8 +276,8 @@ func buildConfiguration(p *Profile, socksPort int) (*wp.Configuration, error) {
 		MTU:       mtu,
 	}
 
-	// No usamos Routines de wireproxy (las gestionamos nosotros para poder cerrar).
-	// Necesitamos un ResolveConfig válido para StartWireguard.
+	// We do not use wireproxy's Routines (we manage them ourselves so we can close them).
+	// We need a valid ResolveConfig for StartWireguard.
 	resolveStrategy := "ipv6"
 	for _, addr := range addrs {
 		if addr.Is4() {
@@ -296,42 +296,42 @@ func buildConfiguration(p *Profile, socksPort int) (*wp.Configuration, error) {
 
 func strPtr(s string) *string { return &s }
 
-// base64KeyToHex decodifica una clave WireGuard en base64 (44 caracteres, 32
-// bytes) y la devuelve en hexadecimal, que es el formato que exige la IPC UAPI
-// de WireGuard. fieldName solo se usa para el mensaje de error.
+// base64KeyToHex decodes a base64 WireGuard key (44 characters, 32 bytes) and
+// returns it in hexadecimal, the format required by WireGuard's UAPI IPC.
+// fieldName is only used for the error message.
 func base64KeyToHex(b64, fieldName string) (string, error) {
 	decoded, err := base64.StdEncoding.DecodeString(b64)
 	if err != nil {
-		return "", fmt.Errorf("%s no es base64 válido: %w", fieldName, err)
+		return "", fmt.Errorf("%s is not valid base64: %w", fieldName, err)
 	}
 	if len(decoded) != 32 {
-		return "", fmt.Errorf("%s debe tener 32 bytes tras decodificar base64 (tiene %d)", fieldName, len(decoded))
+		return "", fmt.Errorf("%s must be 32 bytes after decoding base64 (got %d)", fieldName, len(decoded))
 	}
 	return hex.EncodeToString(decoded), nil
 }
 
-// resolveHostPort normaliza un endpoint "host:puerto" a "IP:puerto",
-// resolviendo el hostname vía DNS si fuera necesario.
+// resolveHostPort normalizes a "host:port" endpoint to "IP:port", resolving the
+// hostname via DNS if necessary.
 //
-// wireguard-go solo acepta IPs en el endpoint del peer (no nombres), por lo
-// que todo endpoint con hostname debe resolverse antes de pasárselo.
+// wireguard-go only accepts IPs in the peer endpoint (not names), so every
+// endpoint with a hostname must be resolved before passing it on.
 //
-// Comportamiento:
-//   - Si host ya es una IP (v4 o v6), se devuelve sin cambios.
-//   - Si es un nombre DNS, se resuelve a una IP con net.ResolveIPAddr.
-//   - Se admite la sintaxis [ipv6]:puerto.
+// Behavior:
+//   - If host is already an IP (v4 or v6), it is returned unchanged.
+//   - If it is a DNS name, it is resolved to an IP with net.ResolveIPAddr.
+//   - The [ipv6]:port syntax is supported.
 //
-// Equivalente a wireproxy config.go::resolveIPPAndPort.
+// Equivalent to wireproxy's config.go::resolveIPPAndPort.
 func resolveHostPort(addr string) (string, error) {
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
 		return "", err
 	}
-	// Caso rápido: si ya es una IP literal, JoinHostPort lo deja igual.
+	// Fast path: if it is already a literal IP, JoinHostPort leaves it as is.
 	if net.ParseIP(host) != nil {
 		return net.JoinHostPort(host, port), nil
 	}
-	// Resolver el nombre DNS.
+	// Resolve the DNS name.
 	ipAddr, err := net.ResolveIPAddr("ip", host)
 	if err != nil {
 		return "", err

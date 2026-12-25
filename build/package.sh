@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# package.sh — Empaqueta wireguardext para distribución.
+# package.sh — Packages wireguardext for distribution.
 #
-# Genera:
-#   dist/wireguardext-extension.zip     — la extensión (cargar en chrome://extensions)
+# Produces:
+#   dist/wireguardext-extension.zip     — the extension (load in chrome://extensions)
 #   dist/wireguardext-host-linux-amd64.tar.gz
 #   dist/wireguardext-host-linux-arm64.tar.gz
 #   dist/wireguardext-host-darwin-amd64.tar.gz   (macOS)
@@ -11,16 +11,16 @@
 #   dist/wireguardext-host-windows-amd64.zip
 #   dist/wireguardext-host-windows-arm64.zip
 #
-# Cada paquete del host contiene el binario auto-instalable (ejecutar
-# `wireguardext-host install` tras extraerlo) y el README.
+# Each host package contains the self-installing binary (run
+# `wireguardext-host install` after extracting it) and the README.
 #
-# Uso:
-#   ./build/package.sh              # todo
-#   ./build/package.sh extension    # solo la extensión
-#   ./build/package.sh host         # solo los binarios del host
+# Usage:
+#   ./build/package.sh              # everything
+#   ./build/package.sh extension    # only the extension
+#   ./build/package.sh host         # only the host binaries
 #
-# Requisitos:
-#   - Go (en PATH o en ~/.local/go)
+# Requirements:
+#   - Go (in PATH or in ~/.local/go)
 #   - zip
 #   - tar
 
@@ -32,21 +32,21 @@ DIST_DIR="$ROOT_DIR/dist"
 HOST_DIR="$ROOT_DIR/host"
 EXT_DIR="$ROOT_DIR/extension"
 
-# Versión: se lee del manifest de la extensión (source of truth).
+# Version: read from the extension manifest (source of truth).
 VERSION="$(python3 -c "import json; print(json.load(open('$EXT_DIR/manifest.json'))['version'])")"
 PKG_NAME="wireguardext"
 
-# --- Go al PATH si está en ~/.local/go ---
+# --- Add Go to PATH if it is in ~/.local/go ---
 if ! command -v go >/dev/null 2>&1 && [[ -x "$HOME/.local/go/bin/go" ]]; then
   export PATH="$HOME/.local/go/bin:$PATH"
 fi
 
 if ! command -v go >/dev/null 2>&1; then
-  echo "Error: Go no está instalado." >&2
+  echo "Error: Go is not installed." >&2
   exit 1
 fi
 
-# Targets: "os/arch" -> "sufijo del binario"
+# Targets: "os/arch" -> "binary suffix"
 TARGETS=(
   "linux/amd64"
   "linux/arm64"
@@ -61,22 +61,22 @@ WHAT="${1:-all}"
 mkdir -p "$DIST_DIR"
 
 # =============================================================================
-# Extensión
+# Extension
 # =============================================================================
 build_extension() {
-  echo "📦 Empaquetando extensión v$VERSION..."
+  echo "📦 Packaging extension v$VERSION..."
   local out="$DIST_DIR/${PKG_NAME}-extension-v${VERSION}.zip"
 
-  # Validar que los iconos existen (faltan en git, se regeneran).
+  # Check that the icons exist (regenerated if missing).
   if [[ ! -f "$EXT_DIR/icons/icon-128.png" ]]; then
-    echo "  Generando iconos..." >&2
+    echo "  Generating icons..." >&2
     "$SCRIPT_DIR/make-icons.sh" "$EXT_DIR/icons" 2>/dev/null || true
   fi
 
-  # El manifest del repo lleva "key" para fijar el ID en cargas descomprimidas,
-  # pero la Chrome Web Store rechaza subir un .zip con key embebida (Google firma
-  # el .crx con su propia clave). Empaquetamos desde un staging con un manifest
-  # temporal sin "key".
+  # The repo manifest carries "key" to fix the ID in unpacked loads, but the
+  # Chrome Web Store rejects a .zip with an embedded key (Google signs the .crx
+  # with its own key). We package from a staging directory with a temporary
+  # manifest without "key".
   local staging="$DIST_DIR/staging-extension"
   rm -rf "$staging"
   mkdir -p "$staging"
@@ -88,7 +88,7 @@ m.pop('key', None)
 json.dump(m, open('$staging/manifest.json', 'w'), indent=2, ensure_ascii=False)
 print('', file=open('$staging/manifest.json', 'a'))
 "
-  echo "  (manifiesto del .zip sin 'key' para la tienda)"
+  echo "  (.zip manifest without 'key' for the store)"
 
   (cd "$staging" && zip -qr "$out" . \
     -x '*.DS_Store' -x '*/.*')
@@ -97,10 +97,10 @@ print('', file=open('$staging/manifest.json', 'a'))
 }
 
 # =============================================================================
-# Host (cross-compile por plataforma)
+# Host (cross-compiled per platform)
 # =============================================================================
 build_host() {
-  echo "🔨 Compilando host para ${#TARGETS[@]} plataformas..."
+  echo "🔨 Building host for ${#TARGETS[@]} platforms..."
 
   for target in "${TARGETS[@]}"; do
     local os="${target%%/*}"
@@ -118,15 +118,15 @@ build_host() {
       CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build \
         -trimpath -ldflags="-s -w" \
         -o "$staging/$bin_name" . ) || {
-        echo "    Error compilando $os/$arch" >&2
+        echo "    Error building $os/$arch" >&2
         continue
       }
 
-    # El binario es auto-instalable (`wireguardext-host install`), así que el
-    # paquete solo necesita el binario y el README.
+    # The binary is self-installing (`wireguardext-host install`), so the package
+    # only needs the binary and the README.
     cp "$ROOT_DIR/README.md" "$staging/README.md"
 
-    # Empaquetar según SO.
+    # Package according to OS.
     local archive
     if [[ "$os" == "windows" ]]; then
       archive="$DIST_DIR/${PKG_NAME}-host-${os}-${arch}-v${VERSION}.zip"
@@ -142,7 +142,7 @@ build_host() {
 }
 
 # =============================================================================
-# Ejecución
+# Run
 # =============================================================================
 case "$WHAT" in
   all)
@@ -152,11 +152,11 @@ case "$WHAT" in
   extension) build_extension ;;
   host) build_host ;;
   *)
-    echo "Uso: $0 [all|extension|host]" >&2
+    echo "Usage: $0 [all|extension|host]" >&2
     exit 1
     ;;
 esac
 
 echo ""
-echo "✅ Empaquetado completado en: $DIST_DIR"
+echo "✅ Packaging complete in: $DIST_DIR"
 ls -1 "$DIST_DIR" 2>/dev/null | head -20

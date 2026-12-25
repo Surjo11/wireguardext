@@ -1,16 +1,16 @@
-# Protocolo de mensajería (extensión ↔ host)
+# Messaging protocol (extension ↔ host)
 
-La extensión y el host nativo se comunican mediante **Native Messaging de Chrome**: mensajes JSON con prefijo de longitud de 4 bytes little-endian, sobre stdin/stdout del proceso host.
+The extension and the native host communicate through **Chrome's Native Messaging**: JSON messages with a 4-byte little-endian length prefix, over the host process's stdin/stdout.
 
-- Codificación: UTF-8 JSON.
-- Prefijo: `uint32` little-endian con la longitud en bytes del payload.
-- Tamaño máximo: 1 MiB.
+- Encoding: UTF-8 JSON.
+- Prefix: little-endian `uint32` with the payload length in bytes.
+- Maximum size: 1 MiB.
 
-## Extensión → Host
+## Extension → Host
 
 ### `ping`
 
-Healthcheck del host.
+Host healthcheck.
 
 ```json
 { "command": "ping" }
@@ -18,7 +18,7 @@ Healthcheck del host.
 
 ### `start`
 
-Arranca wireproxy con el perfil dado y un listener SOCKS5 en `127.0.0.1`. Si `socksPort` es `0`, se usa el puerto por defecto (8869).
+Starts wireproxy with the given profile and a SOCKS5 listener on `127.0.0.1`. If `socksPort` is `0`, the default port (8869) is used.
 
 ```json
 {
@@ -26,7 +26,7 @@ Arranca wireproxy con el perfil dado y un listener SOCKS5 en `127.0.0.1`. Si `so
   "socksPort": 0,
   "profile": {
     "id": "uuid",
-    "name": "Trabajo",
+    "name": "Work",
     "interface": {
       "privateKey": "base64...",
       "address": "10.0.0.2/32",
@@ -35,7 +35,7 @@ Arranca wireproxy con el perfil dado y un listener SOCKS5 en `127.0.0.1`. Si `so
     },
     "peer": {
       "publicKey": "base64...",
-      "endpoint": "vpn.midominio.com:51820",
+      "endpoint": "vpn.example.com:51820",
       "allowedIPs": "0.0.0.0/0",
       "presharedKey": "",
       "persistentKeepalive": 25
@@ -46,7 +46,7 @@ Arranca wireproxy con el perfil dado y un listener SOCKS5 en `127.0.0.1`. Si `so
 
 ### `stop`
 
-Detiene el túnel activo.
+Stops the active tunnel.
 
 ```json
 { "command": "stop" }
@@ -54,7 +54,7 @@ Detiene el túnel activo.
 
 ### `status`
 
-Consulta el estado actual del túnel.
+Queries the current state of the tunnel.
 
 ```json
 { "command": "status" }
@@ -62,17 +62,17 @@ Consulta el estado actual del túnel.
 
 ### `directPac`
 
-Pide un PAC que responde «conexión directa» mientras viva el host (desde 0.3.0).
+Requests a PAC that answers "direct connection" while the host lives (since 0.3.0).
 
 ```json
 { "command": "directPac" }
 ```
 
-## Host → Extensión
+## Host → Extension
 
 ### `pong`
 
-Respuesta a `ping`.
+Response to `ping`.
 
 ```json
 { "type": "pong", "version": "0.1.0" }
@@ -80,7 +80,7 @@ Respuesta a `ping`.
 
 ### `started`
 
-wireproxy está corriendo y el SOCKS5 escucha en `socksPort`.
+wireproxy is running and the SOCKS5 is listening on `socksPort`.
 
 ```json
 { "type": "started", "socksPort": 8869 }
@@ -88,7 +88,7 @@ wireproxy está corriendo y el SOCKS5 escucha en `socksPort`.
 
 ### `stopped`
 
-El túnel se ha detenido.
+The tunnel has stopped.
 
 ```json
 { "type": "stopped" }
@@ -96,23 +96,23 @@ El túnel se ha detenido.
 
 ### `status`
 
-Estado actual.
+Current state.
 
 ```json
 {
   "type": "status",
   "running": true,
   "socksPort": 8869,
-  "profileName": "Trabajo",
+  "profileName": "Work",
   "handshake": "done"
 }
 ```
 
-`handshake` es `pending` hasta que el servidor responde y `done` después. Solo aparece con el túnel activo y desde el host 0.3.0.
+`handshake` is `pending` until the server responds and `done` afterwards. It only appears with the tunnel active, and since host 0.3.0.
 
 ### `pac`
 
-Respuesta a `directPac`.
+Response to `directPac`.
 
 ```json
 { "type": "pac", "url": "http://127.0.0.1:40065/direct.pac" }
@@ -120,37 +120,37 @@ Respuesta a `directPac`.
 
 ### `error`
 
-Error durante una operación. `code` identifica la categoría.
+Error during an operation. `code` identifies the category.
 
 ```json
-{ "type": "error", "code": "start_failed", "message": "falta PrivateKey" }
+{ "type": "error", "code": "start_failed", "message": "missing PrivateKey" }
 ```
 
-Códigos conocidos:
+Known codes:
 
-| code | significado |
+| code | meaning |
 |---|---|
-| `unknown_command` | El comando recibido no existe |
-| `missing_profile` | `start` recibido sin `profile` |
-| `pac_failed` | No se pudo abrir el servidor del PAC |
-| `start_failed` | wireproxy no pudo arrancar (config inválida, endpoint inalcanzable, puerto ocupado, etc.) |
+| `unknown_command` | The received command does not exist |
+| `missing_profile` | `start` received without `profile` |
+| `pac_failed` | The PAC server could not be opened |
+| `start_failed` | wireproxy could not start (invalid config, unresolvable endpoint, port in use, etc.) |
 
-### `log` (notificación asíncrona)
+### `log` (asynchronous notification)
 
-Reenvío de logs de wireproxy. No responde a ningún comando específico.
+Forwarded wireproxy logs. It does not answer any specific command.
 
 ```json
 { "type": "log", "level": "info", "message": "..." }
 ```
 
-## Mensajes internos de la extensión (UI ↔ service worker)
+## Internal extension messages (UI ↔ service worker)
 
-Estos no son Native Messaging, sino `chrome.runtime.sendMessage` dentro de la propia extensión:
+These are not Native Messaging but `chrome.runtime.sendMessage` within the extension itself:
 
-| command | payload | respuesta |
+| command | payload | response |
 |---|---|---|
-| `connect` | `{ profileId }` | — (el resultado se publica en `storage.session`) |
+| `connect` | `{ profileId }` | — (the outcome is published in `storage.session`) |
 | `disconnect` | — | — |
 | `getConnection` | — | `{ phase, profileId, server, socksPort, since, blocked, error }` |
-| `setSettings` | `{ settings }` | ajustes resultantes |
+| `setSettings` | `{ settings }` | resulting settings |
 | `checkHost` | — | `{ version, hostMissing }` |

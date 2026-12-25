@@ -26,7 +26,7 @@ func TestBuildConfigurationAllowedIPs(t *testing.T) {
 			conf, err := buildConfiguration(p, 0)
 			if tt.invalid {
 				if err == nil {
-					t.Fatal("se esperaba un error")
+					t.Fatal("expected an error")
 				}
 				return
 			}
@@ -34,7 +34,7 @@ func TestBuildConfigurationAllowedIPs(t *testing.T) {
 				t.Fatal(err)
 			}
 			if got := conf.Device.Peers[0].AllowedIPs; !reflect.DeepEqual(got, tt.want) {
-				t.Fatalf("AllowedIPs = %v; se esperaba %v", got, tt.want)
+				t.Fatalf("AllowedIPs = %v; expected %v", got, tt.want)
 			}
 		})
 	}
@@ -59,7 +59,7 @@ func TestBuildConfigurationAddresses(t *testing.T) {
 			conf, err := buildConfiguration(p, 0)
 			if tt.invalid {
 				if err == nil {
-					t.Fatal("se esperaba un error")
+					t.Fatal("expected an error")
 				}
 				return
 			}
@@ -67,14 +67,14 @@ func TestBuildConfigurationAddresses(t *testing.T) {
 				t.Fatal(err)
 			}
 			if got := conf.Device.Endpoint; !reflect.DeepEqual(got, tt.want) {
-				t.Fatalf("direcciones = %v; se esperaba %v", got, tt.want)
+				t.Fatalf("addresses = %v; expected %v", got, tt.want)
 			}
 			wantStrategy := "ipv4"
 			if tt.name == "IPv6" {
 				wantStrategy = "ipv6"
 			}
 			if got := conf.Resolve.ResolveStrategy; got != wantStrategy {
-				t.Fatalf("estrategia DNS = %s; se esperaba %s", got, wantStrategy)
+				t.Fatalf("DNS strategy = %s; expected %s", got, wantStrategy)
 			}
 		})
 	}

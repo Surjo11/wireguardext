@@ -38,7 +38,7 @@ func freeUDPPort(t *testing.T) int {
 func startClient(t *testing.T, client, server *ecdh.PrivateKey, port int) *wireproxyManager {
 	t.Helper()
 	m := &wireproxyManager{}
-	// Puerto propio para no chocar con un host en uso en la misma máquina.
+	// Own port, to avoid clashing with a host in use on the same machine.
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -77,18 +77,18 @@ func TestHandshakeDoneWhenServerAnswers(t *testing.T) {
 		if m.Handshake() == "done" {
 			m.Stop()
 			if got := m.Handshake(); got != "" {
-				t.Fatalf("Handshake tras Stop = %q", got)
+				t.Fatalf("Handshake after Stop = %q", got)
 			}
 			return
 		}
 	}
-	t.Fatal("el handshake no se completó")
+	t.Fatal("the handshake did not complete")
 }
 
 func TestHandshakePendingWhenServerIsSilent(t *testing.T) {
 	m := startClient(t, newKey(t), newKey(t), freeUDPPort(t))
 	time.Sleep(300 * time.Millisecond)
 	if got := m.Handshake(); got != "pending" {
-		t.Fatalf("Handshake = %q; se esperaba pending", got)
+		t.Fatalf("Handshake = %q; expected pending", got)
 	}
 }

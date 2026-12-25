@@ -13,7 +13,7 @@ func TestPACServesDirectOnStableURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	if again, _ := s.URL(); again != url {
-		t.Fatalf("la URL cambió: %s != %s", again, url)
+		t.Fatalf("the URL changed: %s != %s", again, url)
 	}
 	resp, err := (&http.Client{Transport: &http.Transport{}}).Get(url)
 	if err != nil {

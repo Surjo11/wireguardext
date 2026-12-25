@@ -6,21 +6,21 @@ import (
 	"strings"
 )
 
-// main es el entry point del native messaging host.
+// main is the entry point of the native messaging host.
 //
-// Con argumentos, ejecuta subcomandos de administración del propio binario
-// (install / uninstall / version / help — ver install.go). Chrome pasa el
-// origen de la extensión y, en Windows, también el identificador de ventana.
-// Con ese origen o sin argumentos, se comunica con la extensión por
-// stdin/stdout usando el protocolo Native Messaging de Chrome (mensajes JSON
-// con prefijo de longitud de 4 bytes). Todo logging de diagnóstico va a
-// stderr, que Chrome captura en su log interno.
+// With arguments, it runs administration subcommands of the binary itself
+// (install / uninstall / version / help — see install.go). Chrome passes the
+// extension's origin and, on Windows, also the window identifier. With that
+// origin or without arguments, it talks to the extension over stdin/stdout using
+// Chrome's Native Messaging protocol (JSON messages with a 4-byte length
+// prefix). All diagnostic logging goes to stderr, which Chrome captures in its
+// internal log.
 //
-// Ciclo del host:
-//  1. Leer mensaje de stdin (bloqueante).
-//  2. Despachar según Command.
-//  3. Enviar respuesta(s) a stdout.
-//  4. Repetir hasta EOF en stdin (la extensión cerró el port o el navegador cerró).
+// Host loop:
+//  1. Read a message from stdin (blocking).
+//  2. Dispatch according to Command.
+//  3. Send response(s) to stdout.
+//  4. Repeat until EOF on stdin (the extension closed the port or the browser closed).
 func main() {
 	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "chrome-extension://") {
 		switch os.Args[1] {
@@ -35,7 +35,7 @@ func main() {
 			printUsage()
 			return
 		}
-		fmt.Fprintf(os.Stderr, "Argumento desconocido: %q\n\n", os.Args[1])
+		fmt.Fprintf(os.Stderr, "Unknown argument: %q\n\n", os.Args[1])
 		printUsage()
 		os.Exit(2)
 	}
@@ -43,15 +43,15 @@ func main() {
 	for {
 		msg, err := readMessage(os.Stdin)
 		if err != nil {
-			// EOF o error de lectura: el host termina. wireproxy, si está activo,
-			// se apaga con el proceso.
+			// EOF or read error: the host exits. wireproxy, if active, shuts down
+			// with the process.
 			return
 		}
 		handle(msg)
 	}
 }
 
-// handle despacha un mensaje entrante a su handler.
+// handle dispatches an incoming message to its handler.
 func handle(msg *IncomingMessage) {
 	switch msg.Command {
 	case "ping":
@@ -86,18 +86,18 @@ func handle(msg *IncomingMessage) {
 		send(os.Stdout, OutgoingMessage{
 			Type:    "error",
 			Code:    "unknown_command",
-			Message: "comando desconocido: " + msg.Command,
+			Message: "unknown command: " + msg.Command,
 		})
 	}
 }
 
-// handleStart arranca wireproxy con el perfil del mensaje y responde.
+// handleStart starts wireproxy with the profile in the message and responds.
 func handleStart(msg *IncomingMessage) {
 	if msg.Profile == nil {
 		send(os.Stdout, OutgoingMessage{
 			Type:    "error",
 			Code:    "missing_profile",
-			Message: "el comando start requiere un perfil",
+			Message: "the start command requires a profile",
 		})
 		return
 	}
