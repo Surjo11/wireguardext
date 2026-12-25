@@ -9,7 +9,7 @@ import (
 // HostVersion es la versión del native messaging host.
 // Se mantiene alineada con la versión de la extensión (manifest.json):
 // extensión y host se versionan juntos como una unidad.
-const HostVersion = "0.2.8"
+const HostVersion = "0.3.1"
 
 // NativeMessagingHost es el nombre registrado del host. Debe coincidir con:
 //   - el campo "name" del manifest de Native Messaging que genera
@@ -78,6 +78,12 @@ type OutgoingMessage struct {
 	SocksPort   int    `json:"socksPort,omitempty"`
 	Running     bool   `json:"running,omitempty"`
 	ProfileName string `json:"profileName,omitempty"`
+	// Handshake: "pending" o "done"; solo en status con el túnel activo. Los hosts
+	// anteriores a 0.3.0 no lo envían y la extensión lo interpreta como "no se sabe".
+	Handshake string `json:"handshake,omitempty"`
+
+	// pac
+	URL string `json:"url,omitempty"`
 
 	// error
 	Message string `json:"message,omitempty"`

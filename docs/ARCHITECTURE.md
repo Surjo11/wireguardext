@@ -66,13 +66,22 @@ Esto da un único binario y control directo del ciclo de vida.
 
 Así la desconexión es limpia: el navegador deja de enrutar por el SOCKS5 y el túnel WireGuard se cierra de verdad.
 
-## Resiliencia del service worker
+## Estado de la conexión
 
-En MV3, el service worker puede ser terminado por el navegador en cualquier momento. Para mantener la conectividad:
+El service worker es el único dueño del estado (`off`, `connecting`, `connected`, `failed`). Lo publica en `chrome.storage.session`, y el popup solo lo pinta y envía comandos.
 
-- **wireproxy corre dentro del host**, no dentro del SW. Si el SW muere, el host (y el túnel) siguen vivos mientras el navegador mantenga el port nativo o el proceso host siga ejecutándose.
-- Al **revivir el SW** (`onStartup` / carga), este reconsulta `status` al host. Si wireproxy seguía activo, **reaplica** el proxy hacia el puerto SOCKS5 que sigue escuchando. Si no estaba activo, limpia el estado.
-- El proxy del navegador (`chrome.proxy.settings`) persiste independientemente del SW, así que no se pierde la configuración de enrutamiento.
+`chrome.storage.session` se vacía al cerrar el navegador o recargar la extensión. Que esté vacío cuando arranca el SW es la señal de que hay que aplicar la conexión automática; si tiene datos, el SW solo ha revivido a mitad de sesión. En ese caso el host ha muerto con él (se cierra su stdin), así que el túnel se rehace si estaba conectado.
+
+Tras arrancar el túnel, la extensión consulta `status` hasta que `handshake` es `done`; si no llega en 12 s, la conexión se da por fallida.
+
+## Bloquear hasta conectar
+
+El navegador carga las primeras pestañas antes de que arranque el SW, y también antes de que se carguen las reglas de `declarativeNetRequest`. Lo único que se aplica desde la primera petición es la configuración de proxy guardada, así que tiene que quedar bloqueando al cerrar:
+
+- **Cerrado con la VPN conectada:** el proxy apunta a un SOCKS5 que ya no existe.
+- **Cerrado en conexión normal:** el proxy es un PAC obligatorio que sirve el host y responde `DIRECT`. Al reabrir, el host no está, el PAC no se puede descargar y Chrome no recurre a la conexión directa.
+
+Las pestañas cuyo marco principal falló mientras tanto se anotan con `chrome.webNavigation.onErrorOccurred` y se recargan al liberar el tráfico. Las demás no se tocan.
 
 ## Seguridad
 

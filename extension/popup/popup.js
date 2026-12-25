@@ -1,4 +1,7 @@
-// popup.js — Lógica del popup: toggle de conexión y selector de perfil.
+// popup.js — Lógica del popup: estado, selector de perfil y ajustes de conexión.
+//
+// El service worker es el dueño del estado: aquí solo se pinta la conexión que
+// publica en storage.session y se le envían comandos.
 
 import * as storage from "../lib/storage.js";
 import { applyI18n, t } from "../lib/i18n.js";
@@ -9,183 +12,141 @@ applyI18n(document);
 const $ = (id) => document.getElementById(id);
 const select = $("profile-select");
 const btnToggle = $("btn-toggle");
-const btnLabel = btnToggle.querySelector(".label");
-const badge = $("status-badge");
-const meta = $("meta");
-const errorBox = $("error");
-const hostMissing = $("host-missing");
-const btnInstallHost = $("btn-install-host");
+const btnNormal = $("btn-normal");
+const autoConnect = $("auto-connect");
+const blockUntilConnected = $("block-until-connected");
 
-// Estado UI local.
-let uiState = "disconnected"; // disconnected | connecting | connected | error | host_missing
-let currentProfileId = null;
+let conn = null;
+let hostMissing = false;
 
 /** Envía un comando al service worker. */
-function sendCommand(command, payload = {}) {
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage({ command, ...payload }, (response) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-      } else if (!response?.ok) {
-        reject(new Error(response?.error ?? "error desconocido"));
-      } else {
-        resolve(response.data);
-      }
-    });
-  });
+async function sendCommand(command, payload = {}) {
+  const response = await chrome.runtime.sendMessage({ command, ...payload });
+  if (!response?.ok) throw new Error(response?.error ?? "error desconocido");
+  return response.data;
 }
 
 // --- Render ---
 
-async function render() {
-  // Cargar perfiles.
-  const profiles = await storage.getProfiles();
-  select.innerHTML = "";
-  if (profiles.length === 0) {
-    const opt = document.createElement("option");
-    opt.textContent = t("no_profiles");
-    opt.disabled = true;
-    select.append(opt);
-    btnToggle.disabled = true;
-  } else {
-    for (const p of profiles) {
-      const opt = document.createElement("option");
-      opt.value = p.id;
-      opt.textContent = p.name;
-      select.append(opt);
-    }
-    btnToggle.disabled = false;
+function renderProfiles(profiles, selectedId) {
+  select.replaceChildren(
+    ...profiles.map((p) => new Option(p.name, p.id, false, p.id === selectedId))
+  );
+  if (profiles.length === 0) select.append(new Option(t("no_profiles"), ""));
+  select.disabled = profiles.length === 0;
+}
+
+const STATUS_KEYS = {
+  off: "status_disconnected",
+  connecting: "status_connecting",
+  connected: "status_connected",
+  failed: "status_error",
+};
+const TOGGLE_KEYS = {
+  off: "btn_connect",
+  connecting: "btn_cancel",
+  connected: "btn_disconnect",
+  failed: "btn_retry",
+};
+
+function render() {
+  const { phase, blocked } = conn;
+
+  $("status").className = `status ${phase}`;
+  $("status").textContent = t(STATUS_KEYS[phase]);
+
+  $("details").hidden = phase !== "connected";
+  if (phase === "connected") {
+    $("server").textContent = conn.server;
+    $("local-proxy").textContent = `127.0.0.1:${conn.socksPort}`;
+    renderDuration();
   }
 
-  // Cargar estado actual desde el SW.
-  try {
-    const status = await sendCommand("getStatus");
-    if (status.hostMissing) {
-      showHostMissing();
-    } else if (status?.host?.running) {
-      currentProfileId = status.state?.activeProfileId;
-      uiState = "connected";
-      if (currentProfileId) select.value = currentProfileId;
-      showMeta(status.host);
-    } else {
-      uiState = "disconnected";
-      hideMeta();
-    }
-  } catch (e) {
-    hideMeta();
-    showError(t("error_no_host", e.message));
-    uiState = "error";
+  const showNote = (phase === "off" && !hostMissing) || (phase === "connecting" && blocked);
+  $("note").hidden = !showNote;
+  if (showNote) $("note").textContent = t(phase === "off" ? "note_off" : "note_connecting_blocked");
+
+  $("warning").hidden = phase !== "failed";
+  if (phase === "failed") {
+    $("warning-reason").textContent = errorText(conn.error);
+    $("warning-effect").textContent = t(blocked ? "warn_blocked" : "warn_normal");
   }
-  updateUI();
+  $("host-missing").hidden = !(hostMissing || (phase === "failed" && conn.error.code === "host_missing"));
+
+  btnToggle.textContent = t(TOGGLE_KEYS[phase]);
+  btnToggle.disabled = select.disabled && (phase === "off" || phase === "failed");
+  btnNormal.hidden = !(phase === "failed" && blocked);
 }
 
-function updateUI() {
-  badge.className = "badge";
-  // Ocultar el bloque de host ausente salvo en su estado.
-  hostMissing.classList.toggle("hidden", uiState !== "host_missing");
-
-  switch (uiState) {
-    case "connected":
-      badge.classList.add("badge-on");
-      badge.textContent = t("status_connected");
-      btnToggle.classList.remove("connecting");
-      btnToggle.classList.add("connected");
-      btnToggle.disabled = false;
-      btnLabel.textContent = t("btn_disconnect");
-      break;
-    case "connecting":
-      badge.classList.add("badge-connecting");
-      badge.textContent = t("status_connecting");
-      btnToggle.classList.add("connecting");
-      btnToggle.classList.remove("connected");
-      btnToggle.disabled = true;
-      btnLabel.textContent = t("status_connecting");
-      break;
-    case "host_missing":
-      // El bloque host-missing ya está visible; el botón principal queda oculto.
-      badge.classList.add("badge-error");
-      badge.textContent = t("status_error");
-      btnToggle.disabled = true;
-      break;
-    case "error":
-      badge.classList.add("badge-error");
-      badge.textContent = t("status_error");
-      btnToggle.classList.remove("connecting", "connected");
-      btnToggle.disabled = false;
-      btnLabel.textContent = t("btn_retry");
-      break;
-    default: // disconnected
-      badge.classList.add("badge-off");
-      badge.textContent = t("status_disconnected");
-      btnToggle.classList.remove("connecting", "connected");
-      btnToggle.disabled = select.options.length === 0 || select.options[0]?.disabled;
-      btnLabel.textContent = t("btn_connect");
-  }
+function errorText({ code, message }) {
+  if (code === "other") return t("fail_other", message);
+  return t(`fail_${code}`);
 }
 
-function showMeta(host) {
-  meta.classList.remove("hidden");
-  // host.socksPort es numérico; meta_socks incluye el prefijo "SOCKS5: 127.0.0.1:".
-  meta.textContent = t("meta_socks", host.socksPort);
-}
-function hideMeta() {
-  meta.classList.add("hidden");
-}
-function showError(msg) {
-  errorBox.classList.remove("hidden");
-  errorBox.textContent = msg;
-}
-function hideError() {
-  errorBox.classList.add("hidden");
+function renderDuration() {
+  if (conn?.phase !== "connected") return;
+  const minutes = Math.floor((Date.now() - conn.since) / 60000);
+  $("connected-for").textContent =
+    minutes < 1
+      ? t("duration_under_minute")
+      : minutes < 60
+        ? t("duration_minutes", String(minutes))
+        : t("duration_hours", String(Math.floor(minutes / 60)), String(minutes % 60));
 }
 
-/** Conmuta el popup al estado "host no instalado". */
-function showHostMissing() {
-  uiState = "host_missing";
-  hideMeta();
-  hideError();
+function renderSettings(settings) {
+  autoConnect.checked = settings.autoConnect;
+  blockUntilConnected.checked = settings.blockUntilConnected;
+  // Sin conexión automática no hay nada que esperar al abrir el navegador.
+  blockUntilConnected.disabled = !settings.autoConnect;
 }
 
 // --- Acciones ---
 
-btnToggle.addEventListener("click", async () => {
-  hideError();
-  if (uiState === "connected") {
-    uiState = "connecting";
-    updateUI();
-    try {
-      await sendCommand("disconnect");
-      uiState = "disconnected";
-      hideMeta();
-    } catch (e) {
-      uiState = "error";
-      showError(e.message);
-    }
-  } else {
-    const profileId = select.value;
-    if (!profileId) return;
-    uiState = "connecting";
-    updateUI();
-    try {
-      const result = await sendCommand("connect", { profileId });
-      currentProfileId = profileId;
-      uiState = "connected";
-      showMeta({ socksPort: result.socksPort });
-    } catch (e) {
-      uiState = "error";
-      showError(e.message);
-    }
-  }
-  updateUI();
+btnToggle.addEventListener("click", () => {
+  if (conn.phase === "connected" || conn.phase === "connecting") sendCommand("disconnect");
+  else sendCommand("connect", { profileId: select.value });
 });
+btnNormal.addEventListener("click", () => sendCommand("disconnect"));
 
-$("btn-options").addEventListener("click", () => {
-  chrome.runtime.openOptionsPage();
-});
+for (const [input, key] of [
+  [autoConnect, "autoConnect"],
+  [blockUntilConnected, "blockUntilConnected"],
+]) {
+  input.addEventListener("change", async () => {
+    renderSettings(await sendCommand("setSettings", { settings: { [key]: input.checked } }));
+  });
+}
+
+$("btn-options").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
 // Abre la página de onboarding (instalación del host) en una pestaña nueva.
-btnInstallHost.addEventListener("click", () => {
+$("btn-install-host").addEventListener("click", () => {
   chrome.tabs.create({ url: chrome.runtime.getURL("onboarding/onboarding.html") });
 });
 
-render();
+// --- Init ---
+
+async function init() {
+  const [profiles, settings, connection] = await Promise.all([
+    storage.getProfiles(),
+    storage.getSettings(),
+    sendCommand("getConnection"),
+  ]);
+  renderSettings(settings);
+  renderProfiles(profiles, connection.profileId ?? settings.lastProfileId);
+  conn = connection;
+  render();
+
+  storage.onConnectionChanged((next) => {
+    conn = next;
+    if (conn.phase === "connected") hostMissing = false;
+    render();
+  });
+  setInterval(renderDuration, 5000);
+
+  hostMissing = (await sendCommand("checkHost").catch(() => null))?.hostMissing ?? false;
+  render();
+}
+
+init();

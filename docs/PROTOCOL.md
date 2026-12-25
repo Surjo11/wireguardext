@@ -60,6 +60,14 @@ Consulta el estado actual del túnel.
 { "command": "status" }
 ```
 
+### `directPac`
+
+Pide un PAC que responde «conexión directa» mientras viva el host (desde 0.3.0).
+
+```json
+{ "command": "directPac" }
+```
+
 ## Host → Extensión
 
 ### `pong`
@@ -95,8 +103,19 @@ Estado actual.
   "type": "status",
   "running": true,
   "socksPort": 8869,
-  "profileName": "Trabajo"
+  "profileName": "Trabajo",
+  "handshake": "done"
 }
+```
+
+`handshake` es `pending` hasta que el servidor responde y `done` después. Solo aparece con el túnel activo y desde el host 0.3.0.
+
+### `pac`
+
+Respuesta a `directPac`.
+
+```json
+{ "type": "pac", "url": "http://127.0.0.1:40065/direct.pac" }
 ```
 
 ### `error`
@@ -113,6 +132,7 @@ Códigos conocidos:
 |---|---|
 | `unknown_command` | El comando recibido no existe |
 | `missing_profile` | `start` recibido sin `profile` |
+| `pac_failed` | No se pudo abrir el servidor del PAC |
 | `start_failed` | wireproxy no pudo arrancar (config inválida, endpoint inalcanzable, puerto ocupado, etc.) |
 
 ### `log` (notificación asíncrona)
@@ -129,7 +149,8 @@ Estos no son Native Messaging, sino `chrome.runtime.sendMessage` dentro de la pr
 
 | command | payload | respuesta |
 |---|---|---|
-| `connect` | `{ profileId }` | `{ socksPort, profileName }` |
+| `connect` | `{ profileId }` | — (el resultado se publica en `storage.session`) |
 | `disconnect` | — | — |
-| `getStatus` | — | `{ host: {running, socksPort, profileName}, state }` |
-| `testHost` | — | `{ version }` (pong del host) |
+| `getConnection` | — | `{ phase, profileId, server, socksPort, since, blocked, error }` |
+| `setSettings` | `{ settings }` | ajustes resultantes |
+| `checkHost` | — | `{ version, hostMissing }` |

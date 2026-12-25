@@ -1,6 +1,6 @@
 # Privacy Policy — WireGuardExt
 
-**Last updated:** 2026-07-15
+**Last updated:** 2026-12-25
 
 WireGuardExt (“the extension”) routes **only the browser's traffic** through a
 WireGuard VPN tunnel that **you** configure. This page explains, plainly, what
@@ -21,7 +21,8 @@ The extension uses `chrome.storage.local` to keep the following information
 | Data | Purpose | Where |
 |---|---|---|
 | WireGuard profiles (name, PrivateKey, Address, DNS, MTU, peer PublicKey, Endpoint, AllowedIPs, optional PresharedKey, Keepalive) | The configuration needed to establish **your** VPN tunnel. | `chrome.storage.local` (your browser profile) |
-| Active connection state (which profile is active, local SOCKS port, connected/disconnected flag) | Remember the current tunnel state across browser restarts. | `chrome.storage.local` |
+| Connection settings (Auto-connect, Block until connected, last used profile) | Reconnect when the browser opens. | `chrome.storage.local` |
+| Current connection state, and the ids of tabs that failed to load while blocked | Show the status and reload those tabs. Cleared when the browser closes. | `chrome.storage.session` |
 
 These credentials are **required** for the extension to work: they describe
 how to reach **your own** WireGuard server.
@@ -71,6 +72,7 @@ that you install separately on your operating system. This host:
 | `proxy` | To direct the browser's traffic through the local WireGuard SOCKS5 tunnel, and restore the direct connection when disconnected. |
 | `storage` | To save your VPN profiles and connection state locally on your device. |
 | `nativeMessaging` | To communicate with the local companion host application that runs wireproxy. |
+| `webNavigation` | To notice which tabs failed to load while waiting for the VPN, so only those are reloaded. Page addresses are not used or stored. |
 
 The extension requests **no** `host_permissions` and does not read or modify
 the content of any website.

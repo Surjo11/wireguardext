@@ -71,7 +71,16 @@ func handle(msg *IncomingMessage) {
 			Running:     running,
 			SocksPort:   port,
 			ProfileName: name,
+			Handshake:   manager.Handshake(),
 		})
+
+	case "directPac":
+		url, err := pac.URL()
+		if err != nil {
+			send(os.Stdout, OutgoingMessage{Type: "error", Code: "pac_failed", Message: err.Error()})
+			return
+		}
+		send(os.Stdout, OutgoingMessage{Type: "pac", URL: url})
 
 	default:
 		send(os.Stdout, OutgoingMessage{
