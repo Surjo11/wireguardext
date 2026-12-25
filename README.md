@@ -14,6 +14,11 @@ It uses [wireproxy](https://github.com/windtf/wireproxy), a **user-space** WireG
 
 Everything here was added on top of version 0.2.8 of the original project.
 
+**1.0.0**
+
+- First release published from this fork, with ready-made downloads for Windows, macOS and Linux.
+- The install commands and the extension's "Install the host component" page now install this fork's host.
+
 **0.3.1**
 
 - Fixed the extension failing to start when the browser withholds the `webNavigation` permission. This happened after refreshing an unpacked copy loaded over the store version. In that case, only the automatic tab reload is lost until the browser restarts.
@@ -224,7 +229,7 @@ The host is built with `CGO_ENABLED=0` (fully static) and `-trimpath -ldflags="-
 The repository includes two workflows in `.github/workflows/`:
 
 - **`ci.yml`** runs on every push to `main` and every PR: `go vet`, tests, build and `gofmt` check of the host, a smoke test of the Native Messaging protocol, JS syntax and JSON validation, and a test packaging of the extension. It runs the host on Go 1.26 and the latest stable version.
-- **`release.yml`** runs when a `v*` tag is pushed (e.g. `v0.3.1`): it checks that the tag matches the version in the code, builds the host for the 6 platforms, packages the extension, runs the smoke test on the Linux binary and **creates a GitHub Release** with all the artifacts attached and the notes from `.github/release-notes.md`.
+- **`release.yml`** runs when a `v*` tag is pushed (e.g. `v1.0.0`): it checks that the tag matches the version in the code, builds the host for the 6 platforms, packages the extension, runs the smoke test on the Linux binary and **creates a GitHub Release** with all the artifacts attached and the notes from `.github/release-notes.md`.
 
 ### Publishing a release
 
@@ -232,8 +237,8 @@ The repository includes two workflows in `.github/workflows/`:
 # 1. Update the version in extension/manifest.json and host/types.go, and the
 #    notes in .github/release-notes.md.
 # 2. Tag it and push the tag:
-git tag v0.3.1
-git push origin v0.3.1
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 The workflow then creates the release with the downloadable binaries. There is no need to run `build/package.sh` by hand.
