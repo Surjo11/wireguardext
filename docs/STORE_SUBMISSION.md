@@ -26,7 +26,7 @@ the `proxy` + `nativeMessaging` permissions.
 ## 1. Create the item and upload the .zip
 
 ```bash
-./build/package.sh extension     # generates dist/wireguardext-extension-vX.Y.Z.zip
+./build/package.sh store     # generates dist/wireguardext-extension-store-vX.Y.Z.zip
 ```
 
 - In the dashboard → **Add new item** → drag in
@@ -160,7 +160,7 @@ irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex          # Windo
 ## 6. Final checklist
 
 - [ ] `manifest.json` with `version`, `default_locale`, `homepage_url`.
-- [ ] `.zip` regenerated with `./build/package.sh extension`.
+- [ ] `.zip` regenerated with `./build/package.sh store`.
 - [ ] GitHub Pages active and the privacy URL responds (`200 OK`).
 - [ ] Privacy practices filled in (single purpose + justifications + all data
       declarations set to "No").

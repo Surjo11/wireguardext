@@ -83,7 +83,7 @@ the content of any website.
   userspace WireGuard client embedded in the companion host. Its own privacy
   characteristics are those of the WireGuard protocol.
 - The extension is distributed as open source under the
-  [Apache-2.0 license](https://github.com/yoprogramo/wireguardext/blob/main/LICENSE).
+  [Apache-2.0 license](https://github.com/Surjo11/wireguardext/blob/main/LICENSE).
 
 ## 7. Data retention and deletion
 
@@ -106,5 +106,5 @@ and publishing the revised version at this same URL.
 
 ## 10. Contact
 
-For privacy questions or requests, open an issue at
-<https://github.com/yoprogramo/wireguardext/issues>.
+For privacy questions or requests, contact the maintainer of this fork through
+<https://github.com/Surjo11/wireguardext>.

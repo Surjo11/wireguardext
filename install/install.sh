@@ -15,7 +15,7 @@
 #
 # End users: you do not need this script. Download the release package and run
 # ./wireguardext-host install  directly
-# (or use the one-command installer from https://yoprogramo.github.io/wireguardext/).
+# (or use the one-command installer from https://github.com/Surjo11/wireguardext#installing-this-version).
 
 set -euo pipefail
 
@@ -43,7 +43,7 @@ if [[ -z "$HOST_BIN" ]]; then
   else
     echo "Error: neither the host binary nor Go to build it was found." >&2
     echo "Download the release package:" >&2
-    echo "  https://github.com/yoprogramo/wireguardext/releases/latest" >&2
+    echo "  https://github.com/Surjo11/wireguardext/releases/latest" >&2
     exit 1
   fi
 fi

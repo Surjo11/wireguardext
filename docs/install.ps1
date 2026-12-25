@@ -7,19 +7,19 @@
 # administrator rights) and cleans up the temporary files.
 #
 # Usage:
-#   irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/Surjo11/wireguardext/main/docs/install.ps1 | iex
 #
 # (Run through Invoke-Expression, the Windows ExecutionPolicy does not block this
 # command even if running scripts is disabled.)
 #
 # Manual installation (without PowerShell): download the .zip for your system from
-# https://github.com/yoprogramo/wireguardext/releases/latest, extract it and
+# https://github.com/Surjo11/wireguardext/releases/latest, extract it and
 # run  .\wireguardext-host.exe install.
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"  # faster download without a progress bar
 
-$Repo = "yoprogramo/wireguardext"
+$Repo = "Surjo11/wireguardext"
 
 # --- Detect architecture ---
 if (-not [Environment]::Is64BitOperatingSystem) {
