@@ -216,7 +216,12 @@ function sleep(ms) {
 
 // --- Pestañas que fallaron mientras se retenía el tráfico ---
 
-chrome.webNavigation.onErrorOccurred.addListener(async ({ tabId, frameId, error, timeStamp }) => {
+//
+// Si la extensión se cargó descomprimida encima de la de la tienda, al recargarla
+// el navegador usa los permisos de la versión de la tienda y chrome.webNavigation
+// no existe. La VPN tiene que funcionar igual; solo se pierde la recarga.
+
+chrome.webNavigation?.onErrorOccurred.addListener(async ({ tabId, frameId, error, timeStamp }) => {
   if (frameId !== 0 || !HELD_ERRORS.has(error)) return;
   await ready;
   if (timeStamp < releasedAt) {
@@ -229,7 +234,7 @@ chrome.webNavigation.onErrorOccurred.addListener(async ({ tabId, frameId, error,
 });
 
 // Si la pestaña ya ha cargado otra cosa, no hay que tocarla.
-chrome.webNavigation.onCommitted.addListener(async ({ tabId, frameId }) => {
+chrome.webNavigation?.onCommitted.addListener(async ({ tabId, frameId }) => {
   if (frameId !== 0) return;
   await ready;
   if (blockedTabs.delete(tabId)) await storage.setBlockedTabs([...blockedTabs]);
@@ -319,7 +324,9 @@ async function handleCommand(message) {
   }
 }
 
-const blocksOnOpen = (settings) => settings.autoConnect && settings.blockUntilConnected;
+function blocksOnOpen(settings) {
+  return settings.autoConnect && settings.blockUntilConnected;
+}
 
 async function changeSettings(patch) {
   const settings = await storage.setSettings(patch);
