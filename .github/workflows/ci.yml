@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  # --- Validación del host Go ---
+  # --- Go host validation ---
   host:
     name: Host (Go ${{ matrix.go }})
     runs-on: ubuntu-latest
@@ -46,15 +46,15 @@ jobs:
         run: |
           unformatted=$(gofmt -l host/*.go)
           if [ -n "$unformatted" ]; then
-            echo "Hay ficheros Go sin formatear:"
+            echo "Unformatted Go files:"
             echo "$unformatted"
             exit 1
           fi
 
-      - name: Smoke test del protocolo Native Messaging
+      - name: Native Messaging protocol smoke test
         run: python3 build/smoke-test.py
 
-      - name: Smoke test del subcomando install (HOME temporal)
+      - name: install subcommand smoke test (temporary HOME)
         run: |
           go build -C host -o /tmp/wireguardext-host .
           mkdir -p /tmp/fake-home/.config/google-chrome
@@ -64,7 +64,7 @@ jobs:
           test -f /tmp/fake-home/.config/google-chrome/NativeMessagingHosts/com.wireguardext.host.json
           HOME=/tmp/fake-home /tmp/wireguardext-host uninstall
 
-  # --- Validación de la extensión (JS + manifest) ---
+  # --- Extension validation (JS + manifest) ---
   extension:
     name: Extension (JS)
     runs-on: ubuntu-latest
@@ -75,7 +75,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Sintaxis JS (node --check)
+      - name: JS syntax (node --check)
         run: |
           set -e
           for f in extension/lib/*.js extension/popup/popup.js extension/options/options.js extension/background/service-worker.js extension/onboarding/onboarding.js; do
@@ -83,15 +83,15 @@ jobs:
             echo "  ok  $f"
           done
 
-      - name: JSON válido
+      - name: Valid JSON
         run: python3 -c "import json; json.load(open('extension/manifest.json'))"
 
-      - name: Test de importación y validación de AllowedIPs
+      - name: AllowedIPs import and validation test
         run: node build/test-allowed-ips.mjs
 
-      - name: Empaquetar extensión (zip)
+      - name: Package extension (zip)
         run: |
           mkdir -p dist
           cd extension && zip -qr ../dist/wireguardext-extension.zip .
           cd ..
-          python3 -c "import zipfile; z=zipfile.ZipFile('dist/wireguardext-extension.zip'); print('Archivos en el zip:', len(z.namelist()))"
+          python3 -c "import zipfile; z=zipfile.ZipFile('dist/wireguardext-extension.zip'); print('Files in the zip:', len(z.namelist()))"

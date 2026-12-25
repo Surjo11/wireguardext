@@ -2,12 +2,12 @@
 
 package main
 
-// install_windows.go — Registro del manifest de Native Messaging en Windows.
+// install_windows.go — Registration of the Native Messaging manifest on Windows.
 //
-// Chrome y Edge buscan el host en el registro de usuario (HKCU, no requiere
-// administrador):
-//   HKCU\SOFTWARE\<Navegador>\NativeMessagingHosts\com.wireguardext.host
-// cuyo valor por defecto es la ruta al manifest JSON.
+// Chrome and Edge look for the host in the user registry (HKCU, no administrator
+// rights required):
+//   HKCU\SOFTWARE\<Browser>\NativeMessagingHosts\com.wireguardext.host
+// whose default value is the path to the JSON manifest.
 
 import (
 	"fmt"
@@ -15,14 +15,14 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// nmRegistryBrowsers son las claves HKCU de Native MessagingHosts por navegador.
+// nmRegistryBrowsers are the NativeMessagingHosts HKCU keys per browser.
 var nmRegistryBrowsers = []string{
 	`SOFTWARE\Google\Chrome\NativeMessagingHosts`,
 	`SOFTWARE\Microsoft\Edge\NativeMessagingHosts`,
 }
 
-// registerBrowsers escribe el valor por defecto de la clave de registro de cada
-// navegador con la ruta al manifest. Devuelve las claves registradas.
+// registerBrowsers sets the default value of each browser's registry key to the
+// manifest path. Returns the registered keys.
 func registerBrowsers(manifest string) ([]string, error) {
 	var registered []string
 	var firstErr error
@@ -31,14 +31,14 @@ func registerBrowsers(manifest string) ([]string, error) {
 		k, _, err := registry.CreateKey(registry.CURRENT_USER, keyPath, registry.SET_VALUE)
 		if err != nil {
 			if firstErr == nil {
-				firstErr = fmt.Errorf("no se pudo abrir %s: %w", keyPath, err)
+				firstErr = fmt.Errorf("could not open %s: %w", keyPath, err)
 			}
 			continue
 		}
 		if err := k.SetStringValue("", manifest); err != nil {
 			k.Close()
 			if firstErr == nil {
-				firstErr = fmt.Errorf("no se pudo escribir %s: %w", keyPath, err)
+				firstErr = fmt.Errorf("could not write %s: %w", keyPath, err)
 			}
 			continue
 		}
@@ -48,8 +48,8 @@ func registerBrowsers(manifest string) ([]string, error) {
 	return registered, firstErr
 }
 
-// unregisterBrowsers borra el valor por defecto de las claves de registro
-// (ignora las que no existen).
+// unregisterBrowsers deletes the default value of the registry keys (ignores the
+// ones that do not exist).
 func unregisterBrowsers() {
 	for _, browser := range nmRegistryBrowsers {
 		keyPath := browser + `\` + NativeMessagingHost
@@ -59,6 +59,6 @@ func unregisterBrowsers() {
 		}
 		_ = k.DeleteValue("")
 		k.Close()
-		fmt.Printf("Eliminado: HKCU\\%s\n", keyPath)
+		fmt.Printf("Removed: HKCU\\%s\n", keyPath)
 	}
 }

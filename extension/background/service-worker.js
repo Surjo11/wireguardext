@@ -1,39 +1,39 @@
-// service-worker.js — Orquestador principal de la extensión.
+// service-worker.js — Main orchestrator of the extension.
 //
-// Responsabilidades:
-//   1. Conectar solo al abrir el navegador, si el usuario lo tiene activado.
-//   2. Exponer comandos a la UI (popup/onboarding) vía chrome.runtime.onMessage.
-//   3. Retener las páginas hasta que haya VPN y recargar las que fallaron.
-//   4. Reflejar el estado en el icono.
+// Responsibilities:
+//   1. Connect automatically when the browser opens, if the user has it enabled.
+//   2. Expose commands to the UI (popup/onboarding) via chrome.runtime.onMessage.
+//   3. Hold pages until the VPN is up and reload the ones that failed.
+//   4. Reflect the state in the icon.
 //
-// El estado vive en `conn` y se copia a chrome.storage.session en cada cambio:
+// The state lives in `conn` and is copied to chrome.storage.session on every change:
 //
-//   phase       tráfico del navegador
+//   phase       browser traffic
 //   ----------  ---------------------------------------------------------------
-//   off         conexión normal
-//   connecting  conexión normal, o retenido si conn.blocked
-//   connected   por la VPN
-//   failed      conexión normal, o retenido si conn.blocked
+//   off         normal connection
+//   connecting  normal connection, or held if conn.blocked
+//   connected   through the VPN
+//   failed      normal connection, or held if conn.blocked
 //
-// "Retenido" significa que el proxy apunta a un túnel que no está en marcha.
+// "Held" means that the proxy points to a tunnel that is not running.
 //
-// El navegador carga las primeras pestañas antes de que arranque este script, así
-// que para bloquear al abrir, la configuración de proxy que quedó guardada ya
-// tiene que bloquear. Al cerrar con la VPN conectada es así (el túnel muere con el
-// navegador); al cerrar en conexión normal, de eso se encarga useDirect().
+// The browser loads the first tabs before this script starts, so to block on
+// open, the saved proxy configuration must already be a blocking one. When the
+// browser closes with the VPN connected, it is (the tunnel dies with the browser);
+// when it closes on the normal connection, useDirect() takes care of it.
 
 import * as storage from "../lib/storage.js";
 import * as native from "../lib/native.js";
 import { applyProxy, applyPac, clearProxy } from "../lib/proxy.js";
 import { endpointHost } from "../lib/endpoint.js";
 
-// WireGuard reintenta el handshake cada 5 s: esto da margen a tres intentos.
+// WireGuard retries the handshake every 5 s: this leaves room for three attempts.
 const HANDSHAKE_TIMEOUT_MS = 12000;
-// Al encender el equipo la red puede tardar en estar lista.
+// After the computer is turned on, the network may take a while to be ready.
 const STARTUP_RETRY_MS = 20000;
 const RETRY_DELAY_MS = 2000;
 
-// Puerto que usa el host por defecto (defaultSocksPort en wireproxy.go).
+// Port the host uses by default (defaultSocksPort in wireproxy.go).
 const DEFAULT_SOCKS_PORT = 8869;
 
 const HELD_ERRORS = new Set([
@@ -54,16 +54,16 @@ const OFF = {
 
 let conn = OFF;
 let blockedTabs = new Set();
-// Momento en que el tráfico dejó de estar retenido por última vez.
+// When traffic last stopped being held.
 let releasedAt = 0;
-// Cada conexión o desconexión invalida las operaciones anteriores aún en curso.
+// Each connect or disconnect invalidates earlier operations still in progress.
 let operation = 0;
-// La conexión normal va por el PAC del host (ver useDirect).
+// The normal connection goes through the host's PAC (see useDirect).
 let usingPac = false;
 
-// --- Arranque ---
+// --- Startup ---
 
-// Sin listener, Chrome no despertaría al service worker al abrir el navegador.
+// Without a listener, Chrome would not wake the service worker when the browser opens.
 chrome.runtime.onStartup.addListener(() => {});
 chrome.runtime.onInstalled.addListener(() => {});
 
@@ -73,8 +73,8 @@ const ready = boot();
 async function boot() {
   const saved = await storage.getConnection();
   if (saved) {
-    // El SW ha muerto y revivido en la misma sesión del navegador. Con él se
-    // cerró el host y por tanto el túnel: si había uno, hay que rehacerlo.
+    // The SW died and came back within the same browser session. The host closed
+    // with it, and so did the tunnel: if there was one, it must be rebuilt.
     conn = saved;
     blockedTabs = new Set(await storage.getBlockedTabs());
     if (conn.phase === "connected" || conn.phase === "connecting") {
@@ -87,26 +87,26 @@ async function boot() {
     return;
   }
 
-  // El navegador se acaba de abrir (o la extensión se acaba de cargar).
+  // The browser has just opened (or the extension has just been loaded).
   const settings = await storage.getSettings();
   const profile = settings.autoConnect ? await storage.getStartupProfile() : null;
   if (!profile) {
     await useNormalConnection();
     return;
   }
-  // La configuración de proxy persiste: puede seguir apuntando al túnel anterior.
+  // The proxy configuration persists: it may still point to the previous tunnel.
   if (settings.blockUntilConnected) await applyProxy(DEFAULT_SOCKS_PORT);
   else await clearProxy();
   open(profile, { hold: settings.blockUntilConnected, retryFor: STARTUP_RETRY_MS });
 }
 
-// --- Conexión ---
+// --- Connection ---
 
 /**
- * Conecta un perfil. No lanza errores: el resultado queda en `conn`.
+ * Connects a profile. Does not throw: the outcome is stored in `conn`.
  * @param {object} profile
- * @param {{hold: boolean, retryFor?: number}} options hold = no dejar pasar
- *   tráfico por la conexión normal hasta que conecte o el usuario decida.
+ * @param {{hold: boolean, retryFor?: number}} options hold = do not let traffic
+ *   out over the normal connection until it connects or the user decides.
  */
 async function open(profile, { hold, retryFor = 0 }) {
   const id = ++operation;
@@ -135,7 +135,7 @@ async function open(profile, { hold, retryFor = 0 }) {
     } catch (e) {
       if (!isCurrent()) return;
       if (native.isHostMissing() || Date.now() >= giveUpAt) {
-        console.warn("No se pudo conectar:", e.message);
+        console.warn("Could not connect:", e.message);
         native.stop().catch(() => {});
         await setConn({ phase: "failed", error: describeError(e) });
         if (!conn.blocked) {
@@ -149,24 +149,24 @@ async function open(profile, { hold, retryFor = 0 }) {
   }
 }
 
-/** Arranca el túnel y espera a que el servidor responda. Devuelve el puerto. */
+/** Starts the tunnel and waits for the server to respond. Returns the port. */
 async function startTunnel(profile, isCurrent) {
   native.init();
   const { socksPort } = await native.start(profile, 0);
   const deadline = Date.now() + HANDSHAKE_TIMEOUT_MS;
   while (isCurrent()) {
     const status = await native.status();
-    // Un host antiguo no informa del handshake: se da por bueno.
+    // An old host does not report the handshake: assume it succeeded.
     if (status.handshake !== "pending") break;
     if (Date.now() >= deadline) {
-      throw Object.assign(new Error("El servidor VPN no responde"), { code: "no_response" });
+      throw Object.assign(new Error("The VPN server is not responding"), { code: "no_response" });
     }
     await sleep(250);
   }
   return socksPort;
 }
 
-/** Vuelve a la conexión normal hasta que el usuario conecte o reabra el navegador. */
+/** Returns to the normal connection until the user connects or reopens the browser. */
 async function useNormalConnection() {
   operation++;
   native.stop().catch(() => {});
@@ -176,8 +176,8 @@ async function useNormalConnection() {
 }
 
 /**
- * Pone el navegador en conexión directa. Si hay que bloquear en la próxima
- * apertura, lo hace mediante un PAC del host que deja de existir al cerrar.
+ * Switches the browser to a direct connection. If the next open has to block, it
+ * does so through a PAC served by the host, which is gone once the browser closes.
  */
 async function useDirect() {
   usingPac = false;
@@ -190,13 +190,13 @@ async function armBlockOnOpen() {
   try {
     native.init();
     const { url } = await native.directPac();
-    // Mientras tanto se ha podido conectar o cambiar el ajuste.
+    // Meanwhile, a connection may have started or the setting may have changed.
     if (id !== operation || !blocksOnOpen(await storage.getSettings())) return;
     await applyPac(url);
     usingPac = true;
   } catch (e) {
-    // Host antiguo o ausente: al reabrir, las primeras pestañas no se bloquean.
-    console.warn("No se pudo preparar el bloqueo al abrir:", e.message);
+    // Old or missing host: on the next open, the first tabs are not blocked.
+    console.warn("Could not prepare blocking on open:", e.message);
   }
 }
 
@@ -214,18 +214,18 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-// --- Pestañas que fallaron mientras se retenía el tráfico ---
+// --- Tabs that failed while traffic was held ---
 
 //
-// Si la extensión se cargó descomprimida encima de la de la tienda, al recargarla
-// el navegador usa los permisos de la versión de la tienda y chrome.webNavigation
-// no existe. La VPN tiene que funcionar igual; solo se pierde la recarga.
+// If the extension was loaded unpacked over the store version, reloading it makes
+// the browser use the store version's permissions, and chrome.webNavigation does
+// not exist. The VPN must still work; only the automatic reload is lost.
 
 chrome.webNavigation?.onErrorOccurred.addListener(async ({ tabId, frameId, error, timeStamp }) => {
   if (frameId !== 0 || !HELD_ERRORS.has(error)) return;
   await ready;
   if (timeStamp < releasedAt) {
-    // Falló justo antes de liberar el tráfico y el aviso ha llegado después.
+    // It failed just before traffic was released and the event arrived afterwards.
     reloadTab(tabId);
   } else if (conn.blocked || conn.phase === "connecting") {
     blockedTabs.add(tabId);
@@ -233,7 +233,7 @@ chrome.webNavigation?.onErrorOccurred.addListener(async ({ tabId, frameId, error
   }
 });
 
-// Si la pestaña ya ha cargado otra cosa, no hay que tocarla.
+// If the tab has already loaded something else, leave it alone.
 chrome.webNavigation?.onCommitted.addListener(async ({ tabId, frameId }) => {
   if (frameId !== 0) return;
   await ready;
@@ -249,10 +249,10 @@ async function reloadBlockedTabs() {
 }
 
 function reloadTab(tabId) {
-  chrome.tabs.reload(tabId).catch(() => {}); // puede haberse cerrado
+  chrome.tabs.reload(tabId).catch(() => {}); // it may have been closed
 }
 
-// --- Icono ---
+// --- Icon ---
 
 async function updateIcon() {
   const { phase } = conn;
@@ -272,18 +272,18 @@ async function updateIcon() {
       chrome.action.setTitle({ title: `WireGuardExt: ${chrome.i18n.getMessage(`status_${status}`)}` }),
     ]);
   } catch (e) {
-    console.error("No se pudo actualizar el icono:", e);
+    console.error("Could not update the icon:", e);
   }
 }
 
-// --- Comandos desde la UI ---
+// --- Commands from the UI ---
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  // Usamos async: devolvemos true para mantener sendResponse vivo.
+  // We use async: return true to keep sendResponse alive.
   handleCommand(message)
     .then((result) => sendResponse({ ok: true, data: result }))
     .catch((err) => sendResponse({ ok: false, error: err.message }));
-  return true; // respuesta asíncrona
+  return true; // asynchronous response
 });
 
 async function handleCommand(message) {
@@ -291,9 +291,9 @@ async function handleCommand(message) {
   switch (message.command) {
     case "connect": {
       const profile = await storage.getProfile(message.profileId);
-      if (!profile) throw new Error("Perfil no encontrado");
-      // Si el tráfico iba por la VPN o estaba retenido, un fallo no debe
-      // sacarlo por la conexión normal sin que el usuario lo decida.
+      if (!profile) throw new Error("Profile not found");
+      // If traffic was going through the VPN or was held, a failure must not send
+      // it over the normal connection without the user deciding so.
       open(profile, { hold: conn.phase === "connected" || conn.blocked });
       return;
     }
@@ -307,8 +307,8 @@ async function handleCommand(message) {
     case "setSettings":
       return changeSettings(message.settings);
 
-    // Comprueba el host. Si no está instalado, lo señala explícitamente para que
-    // la UI pueda mostrar el onboarding en vez de un error genérico.
+    // Checks the host. If it is not installed, says so explicitly so that the UI
+    // can show the onboarding instead of a generic error.
     case "checkHost":
       native.init();
       try {
@@ -320,7 +320,7 @@ async function handleCommand(message) {
       }
 
     default:
-      throw new Error("Comando desconocido: " + message.command);
+      throw new Error("Unknown command: " + message.command);
   }
 }
 
@@ -331,10 +331,10 @@ function blocksOnOpen(settings) {
 async function changeSettings(patch) {
   const settings = await storage.setSettings(patch);
   if (!conn.blocked) {
-    // No afecta a lo que ya está abierto, solo a la próxima apertura.
+    // Does not affect what is already open, only the next time the browser opens.
     if (conn.phase === "off" || conn.phase === "failed") await useDirect();
   } else if (!blocksOnOpen(settings)) {
-    // Desactivarlo con el tráfico retenido lo libera; si estaba conectando, sigue.
+    // Turning it off while traffic is held releases it; if it was connecting, it goes on.
     const profile = conn.phase === "connecting" ? await storage.getProfile(conn.profileId) : null;
     await useNormalConnection();
     if (profile) open(profile, { hold: false });
@@ -342,19 +342,19 @@ async function changeSettings(patch) {
   return settings;
 }
 
-// --- Notificaciones del host ---
+// --- Host notifications ---
 
 native.subscribe((msg) => {
   if (msg.type === "log") {
     console.log(`[wireproxy ${msg.level}]`, msg.message);
   } else if (msg.type === "disconnected") {
-    console.warn("[host] desconectado", msg.message || "");
-    // El proxy sigue apuntando al túnel caído: nada sale por la conexión normal
-    // hasta que el usuario elija.
+    console.warn("[host] disconnected", msg.message || "");
+    // The proxy still points to the dead tunnel: nothing goes out over the normal
+    // connection until the user chooses.
     if (conn.phase === "connected") {
       setConn({ phase: "failed", since: null, blocked: true, error: { code: "lost" } });
     } else if (usingPac) {
-      useDirect(); // el PAC ha muerto con el host
+      useDirect(); // the PAC died with the host
     }
   } else if (msg.type === "error") {
     console.error("[host] error:", msg.message);

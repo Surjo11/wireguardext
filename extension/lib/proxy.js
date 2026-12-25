@@ -1,7 +1,7 @@
-// proxy.js — Control del proxy del navegador vía chrome.proxy.settings.
+// proxy.js — Browser proxy control via chrome.proxy.settings.
 //
-// Usamos "fixed_servers" con esquema "socks5" para que la resolución DNS se haga
-// a través del túnel (evita fugas de DNS). Cuando se desconecta, volvemos a "direct".
+// We use "fixed_servers" with the "socks5" scheme so that DNS is resolved through
+// the tunnel (avoids DNS leaks). On disconnect, we go back to "direct".
 
 function setProxy(value) {
   return new Promise((resolve, reject) => {
@@ -16,8 +16,8 @@ function setProxy(value) {
 }
 
 /**
- * Configura el proxy del navegador para que enrute todo por un SOCKS5 local.
- * @param {number} port Puerto donde wireproxy escucha SOCKS5 (127.0.0.1).
+ * Configures the browser proxy to route everything through a local SOCKS5.
+ * @param {number} port Port where wireproxy listens for SOCKS5 (127.0.0.1).
  * @returns {Promise<void>}
  */
 export function applyProxy(port) {
@@ -25,17 +25,17 @@ export function applyProxy(port) {
     mode: "fixed_servers",
     rules: {
       singleProxy: { scheme: "socks5", host: "127.0.0.1", port },
-      // bypassList vacío = todo pasa por el proxy, incluido localhost
-      // (wireproxy escucha en 127.0.0.1, no hay riesgo de bucle porque
-      // el proxy mismo es el listener, no una URL).
+      // empty bypassList = everything goes through the proxy, including localhost
+      // (wireproxy listens on 127.0.0.1; there is no risk of a loop because
+      // the proxy itself is the listener, not a URL).
       bypassList: [],
     },
   });
 }
 
 /**
- * Aplica un PAC obligatorio: si no se puede descargar, Chrome no deja salir
- * nada en lugar de recurrir a la conexión directa.
+ * Applies a mandatory PAC: if it cannot be downloaded, Chrome lets nothing out
+ * instead of falling back to a direct connection.
  * @param {string} url
  * @returns {Promise<void>}
  */
@@ -44,7 +44,7 @@ export function applyPac(url) {
 }
 
 /**
- * Desactiva el proxy: el navegador vuelve a conexión directa.
+ * Disables the proxy: the browser goes back to a direct connection.
  * @returns {Promise<void>}
  */
 export function clearProxy() {
@@ -52,7 +52,7 @@ export function clearProxy() {
 }
 
 /**
- * Devuelve la configuración de proxy actual.
+ * Returns the current proxy configuration.
  * @returns {Promise<{mode: string, rules?: object}>}
  */
 export function getProxy() {
@@ -64,7 +64,7 @@ export function getProxy() {
 }
 
 /**
- * Listener para errores de proxy. Útil para diagnóstico.
+ * Listener for proxy errors. Useful for diagnostics.
  * @param {(details: object) => void} cb
  */
 export function onProxyError(cb) {

@@ -1,22 +1,22 @@
-// onboarding.js — Página de ayuda para instalar el componente host nativo.
+// onboarding.js — Help page for installing the native host component.
 //
-// El host es auto-instalable (`wireguardext-host install`) y el ID de la
-// extensión es fijo (clave pública "key" del manifest), así que el usuario
-// solo necesita ejecutar un comando para su SO. La página muestra ese
-// comando con un botón de copiar y un botón para comprobar la conexión.
+// The host is self-installing (`wireguardext-host install`) and the extension
+// ID is fixed (public "key" in the manifest), so the user only needs to run one
+// command for their OS. The page shows that command with a copy button, and a
+// button to check the connection.
 
 import { applyI18n, t } from "../lib/i18n.js";
 
 applyI18n(document);
 
-// --- Enlaces ---
+// --- Links ---
 const SITE_URL = "https://yoprogramo.github.io/wireguardext";
 const RELEASES_URL = "https://github.com/yoprogramo/wireguardext/releases/latest";
 document.getElementById("releases-link").href = RELEASES_URL;
 
-// --- Comando de instalación según el SO detectado ---
-// navigator.platform está deprecated pero sigue disponible; userAgentData es
-// la alternativa moderna. Probamos ambas para robustez.
+// --- Install command for the detected OS ---
+// navigator.platform is deprecated but still available; userAgentData is the
+// modern alternative. We try both for robustness.
 function detectOS() {
   if (navigator.userAgentData?.platform) {
     return navigator.userAgentData.platform.toLowerCase();
@@ -32,13 +32,13 @@ const installCmd = isWindows
   : `curl -fsSL ${SITE_URL}/install.sh | bash`;
 document.getElementById("install-cmd").textContent = installCmd;
 
-// --- Botón de copiar ---
+// --- Copy button ---
 const btnCopy = document.getElementById("btn-copy");
 btnCopy.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(installCmd);
   } catch (_) {
-    // Fallback para contextos sin Clipboard API disponible.
+    // Fallback for contexts where the Clipboard API is not available.
     const ta = document.createElement("textarea");
     ta.value = installCmd;
     document.body.appendChild(ta);
@@ -52,7 +52,7 @@ btnCopy.addEventListener("click", async () => {
   }, 2000);
 });
 
-// --- Botón de comprobación ---
+// --- Check button ---
 const btnCheck = document.getElementById("btn-check");
 const statusMsg = document.getElementById("status-msg");
 

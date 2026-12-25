@@ -1,4 +1,4 @@
-# Binarios compilados del host
+# Compiled host binaries
 host/wireguardext-host
 host/wireguardext-host.exe
 host/host
@@ -6,13 +6,13 @@ host/host
 # Go
 vendor/
 
-# Salida del empaquetado
+# Packaging output
 dist/
 
-# Metadato interno de herramientas
+# Internal tool metadata
 .zcode/
 
-# Clave pública de la extensión (respaldo local; va embebida en manifest.json)
+# Extension public key (local backup; it is embedded in manifest.json)
 .wireguardext-public-key.pem.txt
 
 # macOS / editor

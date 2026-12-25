@@ -7,13 +7,13 @@ import (
 	"sync"
 )
 
-// pac.go — PAC de "conexión normal" que caduca al cerrar el navegador.
+// pac.go — "Normal connection" PAC that expires when the browser closes.
 //
-// Con "bloquear hasta conectar" activado, la extensión necesita que el navegador
-// vaya directo ahora pero que arranque bloqueado la próxima vez. La configuración
-// de proxy persiste y no hay ninguna que dure solo una sesión, así que apunta a
-// este PAC en modo obligatorio: mientras el host vive responde DIRECT, y al
-// reabrir el navegador el host no está y Chrome no deja salir nada.
+// With "block until connected" on, the extension needs the browser to connect
+// directly now but to start blocked next time. The proxy configuration persists
+// and there is none that lasts for a single session, so it points to this PAC in
+// mandatory mode: while the host lives it answers DIRECT, and when the browser is
+// reopened the host is not there and Chrome lets nothing out.
 
 const directPAC = `function FindProxyForURL(url, host) { return "DIRECT"; }`
 
@@ -24,7 +24,7 @@ type pacServer struct {
 
 var pac = &pacServer{}
 
-// URL devuelve la dirección del PAC, arrancando el servidor la primera vez.
+// URL returns the address of the PAC, starting the server the first time.
 func (s *pacServer) URL() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -33,7 +33,7 @@ func (s *pacServer) URL() (string, error) {
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		return "", fmt.Errorf("no se pudo abrir el servidor PAC: %w", err)
+		return "", fmt.Errorf("could not open the PAC server: %w", err)
 	}
 	go func() {
 		_ = http.Serve(ln, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
 #
-# install.sh — wrapper de desarrollo para instalar el host de WireGuardExt.
+# install.sh — development wrapper for installing the WireGuardExt host.
 #
-# La instalación la hace el propio binario del host (subcomando "install",
-# ver host/install.go): copia el binario a ~/.local/share/wireguardext/,
-# genera el manifest de Native Messaging con el ID fijo de la extensión
-# (ngfheojelhaaceelejicpkdfagmhkoam) y lo registra en los navegadores
-# Chromium detectados. Este script solo localiza el binario (o lo compila
-# con Go si hace falta) y le pasa el subcomando.
+# The host binary does the installation itself ("install" subcommand, see
+# host/install.go): it copies the binary to ~/.local/share/wireguardext/,
+# generates the Native Messaging manifest with the fixed extension ID
+# (ngfheojelhaaceelejicpkdfagmhkoam) and registers it in the detected Chromium
+# browsers. This script only locates the binary (or builds it with Go if needed)
+# and passes it the subcommand.
 #
-# Uso:
-#   ./install.sh                       # instala con el ID fijo de la extensión
-#   ./install.sh --extension-id <id>   # sobrescribe el ID (desarrollo)
+# Usage:
+#   ./install.sh                       # installs with the fixed extension ID
+#   ./install.sh --extension-id <id>   # overrides the ID (development)
 #
-# Usuario final: no necesitas este script. Descarga el paquete de la release
-# y ejecuta directamente  ./wireguardext-host install
-# (o usa el instalador de un comando de https://yoprogramo.github.io/wireguardext/).
+# End users: you do not need this script. Download the release package and run
+# ./wireguardext-host install  directly
+# (or use the one-command installer from https://yoprogramo.github.io/wireguardext/).
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# --- Localizar el binario del host ---
-# Orden de búsqueda: junto a este script (paquete de release), en host/
-# (árbol de desarrollo) y, como último recurso, construirlo con Go.
+# --- Locate the host binary ---
+# Search order: next to this script (release package), in host/ (development
+# tree) and, as a last resort, build it with Go.
 HOST_BIN=""
 for name in wireguardext-host wireguardext-host.exe; do
   for c in "$SCRIPT_DIR/$name" "$PROJECT_DIR/host/$name"; do
@@ -37,12 +37,12 @@ done
 
 if [[ -z "$HOST_BIN" ]]; then
   if command -v go >/dev/null 2>&1; then
-    echo "Construyendo el host con Go…"
+    echo "Building the host with Go…"
     (cd "$PROJECT_DIR/host" && go build -o "$PROJECT_DIR/host/wireguardext-host" .)
     HOST_BIN="$PROJECT_DIR/host/wireguardext-host"
   else
-    echo "Error: no se encontró el binario del host ni Go para construirlo." >&2
-    echo "Descarga el paquete de la release:" >&2
+    echo "Error: neither the host binary nor Go to build it was found." >&2
+    echo "Download the release package:" >&2
     echo "  https://github.com/yoprogramo/wireguardext/releases/latest" >&2
     exit 1
   fi

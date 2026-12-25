@@ -1,6 +1,6 @@
-// endpoint.js — Utilidades para el Endpoint de un perfil.
+// endpoint.js — Utilities for a profile's Endpoint.
 
-/** Devuelve el host de "host:puerto" o "[ipv6]:puerto". */
+/** Returns the host from "host:port" or "[ipv6]:port". */
 export function endpointHost(endpoint) {
   return (endpoint ?? "").replace(/:\d+$/, "").replace(/^\[(.*)\]$/, "$1");
 }

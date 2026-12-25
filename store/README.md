@@ -1,61 +1,59 @@
 # Store assets — WireGuardExt
 
-Recursos para la ficha de la Chrome Web Store. **Las capturas (.png) hay que
-tomarlas manualmente** desde el navegador con la extensión cargada y el host
-instalado; aquí está la lista exacta de qué capturar y el texto de la ficha.
+Assets for the Chrome Web Store listing: the screenshots, what each one shows, and
+the listing text. The links in the text point to the original project.
 
 ---
 
-## Capturas de pantalla
+## Screenshots
 
-La CWS pide **entre 1 y 5** capturas (formato 1280×800 o 640×400, PNG/JPEG).
-Guárdalas en esta carpeta con estos nombres:
+The CWS asks for **between 1 and 5** screenshots (1280×800 or 640×400, PNG/JPEG).
+They are kept in this folder under these names:
 
-| Archivo | Qué mostrar | Cómo obtenerla |
+| File | What to show | How to get it |
 |---|---|---|
-| `screenshots/01-popup-connected.png` | El popup con un perfil conectado (badge verde «Connected», botón rojo «Disconnect», dirección SOCKS5 visible). | Configura un perfil real, conéctalo y captura solo el popup (recorta al tamaño 1280×800). |
-| `screenshots/02-popup-disconnected.png` | El popup recién abierto, desconectado, con el selector de perfil y el botón azul «Connect». | Desconecta y captura el popup. |
-| `screenshots/03-options-list.png` | La página de opciones con 2–3 perfiles en la lista (muestra los endpoint y direcciones). | `chrome-extension://<id>/options/options.html` con varios perfiles creados. |
-| `screenshots/04-options-form.png` | El formulario de edición de un perfil (campos PrivateKey, Address, Endpoint, AllowedIPs…). | Pulsa «+ New profile» o «Edit» y captura el formulario rellenado. |
-| `screenshots/05-onboarding.png` (opcional) | La página de onboarding con el comando de instalación del host (un solo comando para el SO del usuario) y el botón de comprobación. | Abre el popup sin host instalado → «Install the host component» → captura la pestaña. |
+| `screenshots/01-popup-connected.png` | The popup with a connected profile (green "Connected" status, connection details, "Disconnect" button). | Set up a real profile, connect it and capture only the popup. |
+| `screenshots/02-popup-disconnected.png` | The popup while disconnected, with the profile selector and the "Connect" button. | Disconnect and capture the popup. |
+| `screenshots/03-options-list.png` | The options page with 2–3 profiles in the list (shows endpoints and addresses). | `chrome-extension://<id>/options/options.html` with several profiles created. |
+| `screenshots/04-options-form.png` | The profile editing form (PrivateKey, Address, Endpoint, AllowedIPs… fields). | Click "+ New profile" or "Edit" and capture the completed form. |
+| `screenshots/05-onboarding.png` (optional) | The onboarding page with the host install command (a single command for the user's OS) and the check button. | Open the popup without the host installed → "Install the host component" → capture the tab. |
 
-**Consejos:**
-- Usa el **modo navegador en inglés** (`chrome://settings/languages`) para
-  que las capturas salgan en inglés y sirvan para el listing global, o en
-  español si vas a publicar primero el listing en español.
-- Oculta o difumina cualquier clave privada / endpoint real antes de subir.
-- Recorta a **1280×800** exacto (la CWS lo escala bien a 640×400).
+**Tips:**
+- Set the **browser language to English** (`chrome://settings/languages`) so that
+  the screenshots come out in English and work for the global listing.
+- Hide or blur any real private key / endpoint before uploading.
+- Crop to exactly **1280×800** (the CWS scales it well to 640×400).
 
-### Plantillas con fondo de marca (opcional pero recomendado)
+### Templates with the brand background (optional but recommended)
 
-Hay 5 plantillas SVG **1280×800** en `store/screenshots/` con el fondo de marca
-de WireGuardExt y un área punteada donde pegar la captura. Para regenerarlas:
+`store/make-templates.py` generates 5 **1280×800** SVG templates in
+`store/screenshots/`, with the WireGuardExt brand background and a dashed area
+where the screenshot goes. It overwrites the SVG files that are already there:
 
 ```bash
 python3 store/make-templates.py
 ```
 
-Flujo de edición (con [Inkscape](https://inkscape.org/), gratuito):
+Editing workflow (with [Inkscape](https://inkscape.org/), free):
 
-1. Abre `store/screenshots/01-popup-connected.svg` (etc.).
-2. `Archivo → Importar…` tu captura PNG; colócala dentro del área punteada.
-3. Borra el rectángulo punteado y el texto «Pega aquí la captura».
-4. `Archivo → Exportar → Exportar PNG` → dimensiones **1280×800**, mismo
-   nombre base (`.png`).
+1. Open `store/screenshots/01-popup-connected.svg` (etc.).
+2. `File → Import…` your PNG screenshot; place it inside the dashed area.
+3. Delete the dashed rectangle and the "Paste the screenshot here" text.
+4. `File → Export → Export PNG` → dimensions **1280×800**, same base name (`.png`).
 
-Las plantillas de popup (`01`, `02`) ya dibujan una ventana de navegador de
-fondo y sitúan el área del popup arriba-derecha, como en Chrome. Las de página
-completa (`03`, `04`, `05`) usan un rectángulo limpio a ancho completo.
+The popup templates (`01`, `02`) already draw a browser window in the background
+and place the popup area at the top right, as in Chrome. The full-page ones (`03`,
+`04`, `05`) use a clean full-width rectangle.
 
 ---
 
-## Texto de la ficha (Description)
+## Listing text (Description)
 
-Pega este bloque en el campo **Description** del item. Está en inglés porque la
-revisión global prioriza ese idioma; el listing en español se añade como
-traducción adicional desde el dashboard.
+Paste this block into the item's **Description** field. It is in English because
+the global review prioritizes that language; the Spanish listing is added as an
+additional translation from the dashboard.
 
-### English (descripción principal)
+### English (main description)
 
 > **WireGuardExt — Browser-only WireGuard VPN**
 >
@@ -75,6 +73,8 @@ traducción adicional desde el dashboard.
 > - 🔒 Browser-only routing: the rest of your system keeps its normal network.
 > - 👤 Bring your own server: configure any WireGuard peer you control.
 > - 📑 Multiple profiles: keep several VPN endpoints and switch with one click.
+> - ⚡ Auto-connect: connect the last used profile when the browser opens, with an
+>   optional switch that blocks pages until the VPN is up.
 > - 📥 Import `.conf` files exported by your WireGuard provider.
 > - 🚫 No accounts, no telemetry, no tracking. Your credentials never leave
 >   your device.
@@ -92,7 +92,7 @@ traducción adicional desde el dashboard.
 >
 > Open source (Apache-2.0): <https://github.com/yoprogramo/wireguardext>
 
-### Spanish (traducción adicional)
+### Spanish (additional translation)
 
 > **WireGuardExt — VPN WireGuard solo para el navegador**
 >
@@ -111,6 +111,8 @@ traducción adicional desde el dashboard.
 > - 🔒 Enrutado solo del navegador: el resto del sistema usa su red habitual.
 > - 👤 Tu propio servidor: configura cualquier peer de WireGuard que controles.
 > - 📑 Varios perfiles: guarda varios endpoints y cambia con un clic.
+> - ⚡ Conexión automática: conecta el último perfil al abrir el navegador, con una
+>   opción para bloquear las páginas hasta que la VPN esté activa.
 > - 📥 Importa archivos `.conf` de tu proveedor de WireGuard.
 > - 🚫 Sin cuentas, sin telemetría, sin rastreo. Tus credenciales no salen de
 >   tu dispositivo.
@@ -131,17 +133,17 @@ traducción adicional desde el dashboard.
 
 ---
 
-## Summary (corto, ≤132 caracteres)
+## Summary (short, ≤132 characters)
 
 > EN: `Route only this browser's traffic through a WireGuard tunnel. Browser-only VPN, no telemetry.`
 >
 > ES: `Enruta solo el tráfico de tu navegador por un túnel WireGuard. VPN solo para el navegador.`
 
-## Categoría sugerida
+## Suggested category
 
-`Productivity` (también cabe en `Search Tools`, pero Productivity es más visible).
+`Productivity` (it also fits `Search Tools`, but Productivity is more visible).
 
-## Icono de la tienda
+## Store icon
 
-Usa `extension/icons/icon-128.png`. Si quieres reemplazarlo por uno más pulido,
-regénéralo o sustitúyelo antes de empaquetar el `.zip`.
+Use `extension/icons/icon-128.png`. To replace it with a more polished one,
+regenerate or swap it before packaging the `.zip`.

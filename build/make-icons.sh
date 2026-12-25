@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# make-icons.sh — Regenera los iconos PNG de la extensión desde el SVG fuente.
+# make-icons.sh — Regenerates the extension's PNG icons from the source SVG.
 #
-# Toma build/icon.svg y lo rasteriza a 16/48/128 px. Busca el rasterizador
-# disponible (rsvg-convert, convert/ImageMagick o inkscape).
+# Takes build/icon.svg and rasterizes it at 16/48/128 px. Looks for an available
+# rasterizer (rsvg-convert, convert/ImageMagick or inkscape).
 #
-# Uso: ./build/make-icons.sh [directorio_destino]
-#   por defecto: extension/icons
+# Usage: ./build/make-icons.sh [target_directory]
+#   default: extension/icons
 
 set -euo pipefail
 
@@ -16,13 +16,13 @@ OUT_DIR="${1:-$(cd "$SCRIPT_DIR/.." && pwd)/extension/icons}"
 SIZES=(16 48 128)
 
 if [[ ! -f "$SRC_SVG" ]]; then
-  echo "Error: no se encuentra el SVG fuente: $SRC_SVG" >&2
+  echo "Error: source SVG not found: $SRC_SVG" >&2
   exit 1
 fi
 
 mkdir -p "$OUT_DIR"
 
-# --- Elegir rasterizador disponible ---
+# --- Pick an available rasterizer ---
 rasterize() {
   local size="$1" out="$2"
   if command -v rsvg-convert >/dev/null 2>&1; then
@@ -32,7 +32,7 @@ rasterize() {
   elif command -v convert >/dev/null 2>&1; then
     convert -background none -resize "${size}x${size}" "$SRC_SVG" "$out"
   else
-    echo "Error: se necesita rsvg-convert, inkscape o ImageMagick (convert)." >&2
+    echo "Error: rsvg-convert, inkscape or ImageMagick (convert) is required." >&2
     echo "  Debian/Ubuntu: sudo apt install librsvg2-bin" >&2
     echo "  Arch:          sudo pacman -S librsvg" >&2
     exit 1
@@ -45,4 +45,4 @@ for s in "${SIZES[@]}"; do
   echo "  ✓ $out"
 done
 
-echo "Iconos generados en: $OUT_DIR"
+echo "Icons generated in: $OUT_DIR"

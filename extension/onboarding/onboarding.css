@@ -62,7 +62,7 @@ body {
 .step p { margin: 0 0 12px; color: var(--text-dim); }
 .step p:last-child { margin-bottom: 0; }
 
-/* Línea monoespaciada para comandos. */
+/* Monospaced line for commands. */
 .mono-line {
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   font-size: 13px;
@@ -74,7 +74,7 @@ body {
   color: var(--text);
 }
 
-/* Caja del comando de instalación (código + botón de copiar). */
+/* Install command box (code + copy button). */
 .cmd-box {
   display: flex;
   gap: 8px;
@@ -89,10 +89,10 @@ body {
 }
 .cmd-box .btn { flex-shrink: 0; }
 
-/* Pista de instalación manual. */
+/* Manual installation hint. */
 .step .hint { color: var(--text-dim); font-size: 12px; }
 
-/* Botones. */
+/* Buttons. */
 .btn {
   font-family: inherit;
   font-size: 14px;
@@ -107,7 +107,7 @@ body {
 .btn-primary { background: var(--accent); color: #fff; }
 .btn-primary:hover { opacity: 0.9; }
 
-/* Mensaje de estado. */
+/* Status message. */
 .status { margin-top: 14px; font-size: 14px; }
 .status.ok { color: var(--success); }
 .status.missing { color: var(--danger); }

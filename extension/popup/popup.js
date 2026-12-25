@@ -1,12 +1,12 @@
-// popup.js — Lógica del popup: estado, selector de perfil y ajustes de conexión.
+// popup.js — Popup logic: status, profile selector and connection settings.
 //
-// El service worker es el dueño del estado: aquí solo se pinta la conexión que
-// publica en storage.session y se le envían comandos.
+// The service worker owns the state: this only renders the connection it publishes
+// in storage.session and sends it commands.
 
 import * as storage from "../lib/storage.js";
 import { applyI18n, t } from "../lib/i18n.js";
 
-// Traducir las cadenas estáticas del HTML.
+// Translate the static strings in the HTML.
 applyI18n(document);
 
 const $ = (id) => document.getElementById(id);
@@ -19,10 +19,10 @@ const blockUntilConnected = $("block-until-connected");
 let conn = null;
 let hostMissing = false;
 
-/** Envía un comando al service worker. */
+/** Sends a command to the service worker. */
 async function sendCommand(command, payload = {}) {
   const response = await chrome.runtime.sendMessage({ command, ...payload });
-  if (!response?.ok) throw new Error(response?.error ?? "error desconocido");
+  if (!response?.ok) throw new Error(response?.error ?? "unknown error");
   return response.data;
 }
 
@@ -97,11 +97,11 @@ function renderDuration() {
 function renderSettings(settings) {
   autoConnect.checked = settings.autoConnect;
   blockUntilConnected.checked = settings.blockUntilConnected;
-  // Sin conexión automática no hay nada que esperar al abrir el navegador.
+  // Without auto-connect there is nothing to wait for when the browser opens.
   blockUntilConnected.disabled = !settings.autoConnect;
 }
 
-// --- Acciones ---
+// --- Actions ---
 
 btnToggle.addEventListener("click", () => {
   if (conn.phase === "connected" || conn.phase === "connecting") sendCommand("disconnect");
@@ -120,7 +120,7 @@ for (const [input, key] of [
 
 $("btn-options").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
-// Abre la página de onboarding (instalación del host) en una pestaña nueva.
+// Opens the onboarding page (host installation) in a new tab.
 $("btn-install-host").addEventListener("click", () => {
   chrome.tabs.create({ url: chrome.runtime.getURL("onboarding/onboarding.html") });
 });

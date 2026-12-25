@@ -1,96 +1,97 @@
-# Arquitectura
+# Architecture
 
-## Visión general
+## Overview
 
-WireGuardExt enruta **solo el tráfico del navegador** por un túnel WireGuard. Lo consigue con tres piezas:
+WireGuardExt routes **only the browser's traffic** through a WireGuard tunnel. It does so with three pieces:
 
-1. **Extensión MV3** — configura el proxy del navegador (`chrome.proxy.settings`) para apuntar a un SOCKS5 local, y ofrece la UI.
-2. **Native messaging host (Go)** — recibe órdenes de la extensión por stdin/stdout, arranca/para wireproxy en el mismo proceso.
-3. **wireproxy** — cliente WireGuard userspace (sin root, sin TUN del kernel) que expone el SOCKS5 y cifra el tráfico hacia el peer remoto.
+1. **MV3 extension** — configures the browser proxy (`chrome.proxy.settings`) to point to a local SOCKS5, and provides the UI.
+2. **Native messaging host (Go)** — receives commands from the extension over stdin/stdout and starts/stops wireproxy in the same process.
+3. **wireproxy** — user-space WireGuard client (no root, no kernel TUN) that exposes the SOCKS5 and encrypts the traffic to the remote peer.
 
 ```
-Navegador ──(tráfico web)──▶ SOCKS5 (127.0.0.1:8869)
+Browser ──(web traffic)──▶ SOCKS5 (127.0.0.1:8869)
                                   │
                                   ▼
                           wireproxy (userspace)
-                                  │ crypto Noise (WireGuard)
+                                  │ Noise crypto (WireGuard)
                                   ▼
-                          UDP al endpoint del peer ──▶ Internet
+                          UDP to the peer endpoint ──▶ Internet
 ```
 
-El resto de aplicaciones del sistema **no** pasa por el proxy del navegador, por lo que sus conexiones quedan sin modificar.
+The other applications on the system do **not** go through the browser proxy, so their connections are unchanged.
 
-## Flujo de conexión
+## Connection flow
 
-1. El usuario selecciona un perfil en el popup y pulsa **Conectar**.
-2. La extensión envía `{command:"start", profile:{...}}` al host por Native Messaging.
-3. El host construye la `Configuration` de wireproxy en memoria (sin ficheros temporales).
-4. El host llama a `wireproxy.StartWireguard(conf, logLevel)` → arranca el túnel y la rutina SOCKS5.
-5. El host responde `{type:"started", socksPort:8869}`.
-6. La extensión aplica `chrome.proxy.settings` → `fixed_servers` con esquema `socks5` apuntando a `127.0.0.1:8869`.
-7. A partir de aquí, todo el tráfico HTTP/HTTPS del navegador pasa por el túnel.
+1. The user selects a profile in the popup and clicks **Connect**. With auto-connect on, the service worker does this by itself when the browser opens.
+2. The extension sends `{command:"start", profile:{...}}` to the host over Native Messaging.
+3. The host builds wireproxy's `Configuration` in memory (no temporary files).
+4. The host calls `wireproxy.StartWireguard(conf, logLevel)`, which starts the tunnel, and serves SOCKS5 on its own listener.
+5. The host responds `{type:"started", socksPort:8869}`.
+6. The extension queries `status` until the WireGuard server has responded (see [Connection state](#connection-state)).
+7. The extension applies `chrome.proxy.settings` → `fixed_servers` with the `socks5` scheme pointing to `127.0.0.1:8869`.
+8. From then on, all the browser's HTTP/HTTPS traffic goes through the tunnel.
 
-La desconexión invierte el proceso: `{command:"stop"}` → el host detiene wireproxy → la extensión restaura el proxy a `direct`.
+Disconnecting reverses the process: `{command:"stop"}` → the host stops wireproxy → the extension restores a direct connection.
 
-## ¿Por qué no en WASM puro dentro del navegador?
+## Why not pure WASM inside the browser?
 
-La motivación inicial era ejecutar wireproxy directamente dentro de la extensión, compilado a WebAssembly. **No es viable** por un bloqueante arquitectónico:
+The initial idea was to run wireproxy directly inside the extension, compiled to WebAssembly. **This is not viable** because of an architectural blocker:
 
-- WireGuard transporta su criptografía Noise en **paquetes UDP** hacia el endpoint del peer. Es intrínseco al protocolo.
-- Las WebExtensions MV3 **no exponen sockets UDP ni TCP crudos**. Solo `fetch` (HTTP request/response) y `WebSocket`.
-- `chrome.sockets.udp` pertenecía a *Chrome Apps*, una plataforma deprecada; **no está disponible en extensiones MV3**. ([Chromium issue 40068590](https://issues.chromium.org/40068590))
-- Compilar Go/WireGuard a WASM no sortea el sandbox del navegador: el runtime caería al intentar abrir el socket UDP. ([WebAssembly/design#1251](https://github.com/WebAssembly/design/issues/1251))
+- WireGuard carries its Noise cryptography in **UDP packets** to the peer endpoint. This is intrinsic to the protocol.
+- MV3 WebExtensions **do not expose raw UDP or TCP sockets**. Only `fetch` (HTTP request/response) and `WebSocket`.
+- `chrome.sockets.udp` belonged to *Chrome Apps*, a deprecated platform; it is **not available in MV3 extensions**. ([Chromium issue 40068590](https://issues.chromium.org/40068590))
+- Compiling Go/WireGuard to WASM does not get around the browser sandbox: the runtime would fail when trying to open the UDP socket. ([WebAssembly/design#1251](https://github.com/WebAssembly/design/issues/1251))
 
-El único caso real de `wireguard-go` corriendo en WASM dentro de un navegador es el **NetBird Browser Client**, pero resuelve un caso de uso distinto (red P2P corporativa con señalización propia) y no es aplicable como proxy VPN hacia un endpoint WireGuard arbitrario. ([NetBird docs](https://docs.netbird.io/manage/peers/browser-client/architecture))
+The only real case of `wireguard-go` running in WASM inside a browser is the **NetBird Browser Client**, but it solves a different use case (a corporate P2P network with its own signaling) and does not apply as a VPN proxy to an arbitrary WireGuard endpoint. ([NetBird docs](https://docs.netbird.io/manage/peers/browser-client/architecture))
 
-**Conclusión:** se necesita un proceso nativo con acceso a sockets. Native Messaging es el mecanismo estándar de las extensiones para interactuar con procesos nativos, y wireproxy al ser userspace no requiere root ni interfaz de red del kernel. La combinación cumple el objetivo: VPN solo para el navegador, sin privilegios.
+**Conclusion:** a native process with access to sockets is needed. Native Messaging is the standard mechanism for extensions to interact with native processes, and wireproxy, being user-space, needs neither root nor a kernel network interface. The combination meets the goal: a VPN for the browser only, without privileges.
 
-## wireproxy como librería
+## wireproxy as a library
 
-wireproxy expone una API pública en Go que permite integrarlo **en el mismo proceso** del host (no como subproceso):
+wireproxy exposes a public Go API that allows integrating it **in the same process** as the host (not as a subprocess):
 
-- `StartWireguard(conf *Configuration, logLevel int) (*VirtualTun, error)` — arranca el túnel.
-- `Configuration{Device *DeviceConfig, Routines []RoutineSpawner}` — config en memoria.
-- `Socks5Config{BindAddress, Username, Password}` implementa `RoutineSpawner` y levanta el listener SOCKS5.
+- `StartWireguard(conf *Configuration, logLevel int) (*VirtualTun, error)` — starts the tunnel.
+- `Configuration{Device *DeviceConfig, Routines []RoutineSpawner}` — in-memory config.
+- `Socks5Config{BindAddress, Username, Password}` implements `RoutineSpawner` and brings up the SOCKS5 listener.
 
-Esto da un único binario y control directo del ciclo de vida.
+This gives a single binary and direct control of the life cycle.
 
-### Gestión del ciclo de vida (Start/Stop real)
+### Life cycle management (a real Start/Stop)
 
-`Socks5Config.SpawnRoutine` usa `server.ListenAndServe` que es bloqueante y no expone el `net.Listener` (además llama `log.Fatal` si falla el accept, lo que mataría el host entero). Para tener un `Stop` **real**, el host **no usa** las rutinas de wireproxy. En su lugar:
+`Socks5Config.SpawnRoutine` uses `server.ListenAndServe`, which blocks and does not expose the `net.Listener` (it also calls `log.Fatal` if accept fails, which would kill the whole host). To have a **real** `Stop`, the host **does not use** wireproxy's routines. Instead:
 
-1. Crea él mismo el `net.Listener` TCP (`net.Listen("tcp", "127.0.0.1:port")`).
-2. Construye un `socks5.Server` con el dial y resolver del `VirtualTun` (`vt.Tnet.DialContext`, `vt` como resolver).
-3. Lo sirve en una goroutine con `server.Serve(ln)`.
-4. En `Stop`: cierra el listener (detiene el accept) y llama `vt.Dev.Close()` (cierra los binds UDP y detiene las goroutines de wireguard-go).
+1. It creates the TCP `net.Listener` itself (`net.Listen("tcp", "127.0.0.1:port")`).
+2. It builds a `socks5.Server` with the `VirtualTun`'s dial and resolver (`vt.Tnet.DialContext`, `vt` as resolver).
+3. It serves it in a goroutine with `server.Serve(ln)`.
+4. On `Stop`: it closes the listener (stops accepting) and calls `vt.Dev.Close()` (closes the UDP binds and stops the wireguard-go goroutines).
 
-Así la desconexión es limpia: el navegador deja de enrutar por el SOCKS5 y el túnel WireGuard se cierra de verdad.
+This makes disconnecting clean: the browser stops routing through the SOCKS5 and the WireGuard tunnel is really closed.
 
-## Estado de la conexión
+## Connection state
 
-El service worker es el único dueño del estado (`off`, `connecting`, `connected`, `failed`). Lo publica en `chrome.storage.session`, y el popup solo lo pinta y envía comandos.
+The service worker is the sole owner of the state (`off`, `connecting`, `connected`, `failed`). It publishes it in `chrome.storage.session`, and the popup only renders it and sends commands.
 
-`chrome.storage.session` se vacía al cerrar el navegador o recargar la extensión. Que esté vacío cuando arranca el SW es la señal de que hay que aplicar la conexión automática; si tiene datos, el SW solo ha revivido a mitad de sesión. En ese caso el host ha muerto con él (se cierra su stdin), así que el túnel se rehace si estaba conectado.
+`chrome.storage.session` is cleared when the browser closes or the extension is reloaded. Finding it empty when the SW starts is the signal that auto-connect must be applied; if it has data, the SW has merely come back mid-session. In that case the host died with it (its stdin closes), so the tunnel is rebuilt if it was connected.
 
-Tras arrancar el túnel, la extensión consulta `status` hasta que `handshake` es `done`; si no llega en 12 s, la conexión se da por fallida.
+After starting the tunnel, the extension queries `status` until `handshake` is `done`; if it does not arrive within 12 s, the attempt is considered failed. When the browser opens, attempts are repeated for about 20 s.
 
-## Bloquear hasta conectar
+## Block until connected
 
-El navegador carga las primeras pestañas antes de que arranque el SW, y también antes de que se carguen las reglas de `declarativeNetRequest`. Lo único que se aplica desde la primera petición es la configuración de proxy guardada, así que tiene que quedar bloqueando al cerrar:
+The browser loads the first tabs before the SW starts, and also before `declarativeNetRequest` rules are loaded. The only thing applied from the very first request is the saved proxy configuration, so it has to be left in a blocking state when the browser closes:
 
-- **Cerrado con la VPN conectada:** el proxy apunta a un SOCKS5 que ya no existe.
-- **Cerrado en conexión normal:** el proxy es un PAC obligatorio que sirve el host y responde `DIRECT`. Al reabrir, el host no está, el PAC no se puede descargar y Chrome no recurre a la conexión directa.
+- **Closed with the VPN connected:** the proxy points to a SOCKS5 that no longer exists.
+- **Closed on the normal connection:** the proxy is a mandatory PAC served by the host that answers `DIRECT`. On reopening, the host is not there, the PAC cannot be downloaded and Chrome does not fall back to a direct connection.
 
-Las pestañas cuyo marco principal falló mientras tanto se anotan con `chrome.webNavigation.onErrorOccurred` y se recargan al liberar el tráfico. Las demás no se tocan.
+Tabs whose main frame failed in the meantime are recorded with `chrome.webNavigation.onErrorOccurred` and reloaded when traffic is released. The others are left alone.
 
-## Seguridad
+## Security
 
-- **Private keys**: se guardan en `chrome.storage.local` (cifrado a nivel de perfil de Chrome) y solo se envían al host en el comando `start`. No se loguean.
-- **Native Messaging**: el manifest restringe `allowed_origins` al ID concreto de la extensión. Ningún otro origen puede comunicarse con el host.
-- **SOCKS5 sin credenciales**: escucha en `127.0.0.1`, por lo que solo procesos locales pueden usarlo. No se expone a la red.
+- **Private keys**: stored in `chrome.storage.local` (inside the browser profile) and only sent to the host in the `start` command. They are not logged.
+- **Native Messaging**: the manifest restricts `allowed_origins` to the extension's specific ID. No other origin can communicate with the host.
+- **SOCKS5 without credentials**: it listens on `127.0.0.1`, so only local processes can use it. It is not exposed to the network.
 
-## Limitaciones conocidas
+## Known limitations
 
-- **Una VPN activa a la vez.** Cambiar de perfil detiene el túnel actual (cierra listener + device) y arranca el nuevo.
-- **No hay hot-swap** en wireproxy: el cambio implica reiniciar el túnel.
-- **DNS**: con esquema `socks5`, la resolución DNS se hace a través del túnel (evita fugas). El DNS configurado en el perfil (`Interface.DNS`) lo usa wireproxy internamente.
+- **One active VPN at a time.** Switching profiles stops the current tunnel (closes listener + device) and starts the new one.
+- **No hot-swap** in wireproxy: switching means restarting the tunnel.
+- **DNS**: with the `socks5` scheme, DNS resolution goes through the tunnel (avoids leaks). The DNS configured in the profile (`Interface.DNS`) is used internally by wireproxy.
