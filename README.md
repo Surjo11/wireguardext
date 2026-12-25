@@ -22,26 +22,15 @@ It uses [wireproxy](https://github.com/windtf/wireproxy), a **user-space** WireG
 
 ## What this fork adds
 
-Everything here was added on top of version 0.2.8 of the original project.
+Version **1.0.0** adds all of this to version 0.2.8 of the original project:
 
-**1.0.0**
-
-- First release published from this fork, with ready-made downloads for Windows, macOS and Linux.
-- The install commands and the extension's "Install the host component" page now install this fork's host.
-
-**0.3.1**
-
-- Fixed the extension failing to start when the browser withholds the `webNavigation` permission. This happened after refreshing an unpacked copy loaded over the store version. In that case, only the automatic tab reload is lost until the browser restarts.
-- Removed an unrecognized manifest field that caused a warning.
-
-**0.3.0**
-
-- **Auto-connect**: the last used profile connects when the browser opens. It keeps trying for about 20 seconds, because the network may not be ready right after the computer starts.
+- **Auto-connect**: your last used profile connects when the browser opens. It keeps trying for about 20 seconds, in case the network is not ready yet.
 - **Block until connected**: an optional switch that holds pages until the VPN is up, then reloads only the tabs that failed.
 - **Easy way back to the normal connection**: Disconnect always returns to it and stays there until you open the browser again. If the VPN fails while pages are blocked, you choose between **Try again** and **Use normal connection**.
 - **New popup**: shows how long you have been connected, the server and the local proxy, along with the profile selector and both switches. It follows the browser's light or dark theme.
-- **A real "Connected"**: the extension waits for the WireGuard server to respond, instead of only checking that the local proxy has started.
-- **Protection if the VPN drops**: if the host stops during a session, pages stay blocked until you choose what to do.
+- **A real "Connected"**: it waits for the VPN server to respond before saying so.
+- **Protection if the VPN drops**: if the helper program stops while you are connected, pages stay blocked until you choose what to do.
+- **Ready-made downloads** for Windows, macOS and Linux, with a one-command installer for the helper program.
 
 The README, documentation, code comments and messages have also been translated from Spanish to English. The extension itself still includes a Spanish translation, used when the browser is set to Spanish.
 
@@ -72,7 +61,7 @@ The README, documentation, code comments and messages have also been translated 
 Only the browser goes through the VPN; every other connection on the system is left alone.
 
 The toolbar icon is green when the VPN is connected and red when it is not. If the
-connection fails, it also shows a "!" badge. With host 0.3.0 or later, "connected"
+connection fails, it also shows a "!" badge. With host 1.0.0 or later, "connected"
 means that the WireGuard server has responded. With an older host, it only means
 that the local proxy is running.
 
@@ -157,7 +146,7 @@ The popup has two switches:
 - **Auto-connect** (on by default): when the browser opens, the last used profile connects. If it fails, the icon and the popup say so. After you click **Disconnect**, it does not connect again until the next time you open the browser.
 - **Block until connected** (off by default, needs Auto-connect): when the browser opens, pages do not load until the VPN connects, and the ones that failed reload by themselves. If the VPN fails, they stay blocked until you choose **Try again** or **Use normal connection**.
 
-Blocking needs host 0.3.0 or later to cover every case. With an older one, if you closed the browser while disconnected, the first tabs may load over the normal connection when you open it again.
+Blocking needs host 1.0.0 or later to cover every case. With an older one, if you closed the browser while disconnected, the first tabs may load over the normal connection when you open it again.
 
 ## Stable extension ID
 
@@ -175,7 +164,7 @@ In practice, **the native host is registered once** and does not need registerin
 
 ### The extension stops working after refreshing it
 
-If you loaded this version over the store version, clicking refresh in `chrome://extensions` can make the browser use the store version's permissions. Since 0.3.1 the VPN keeps working in that case, but blocked tabs do not reload by themselves. Restart the browser to fix it.
+If you loaded this version over the store version, clicking refresh in `chrome://extensions` can make the browser use the store version's permissions. The VPN keeps working in that case, but blocked tabs do not reload by themselves. Restart the browser to fix it.
 
 ### My home LAN and the server's network use the same subnet (e.g. both `192.168.1.0/24`)
 

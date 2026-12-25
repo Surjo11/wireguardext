@@ -202,7 +202,7 @@ export function stop() {
 
 /**
  * Queries the tunnel status. `handshake` is "pending" or "done"; hosts older
- * than 0.3.0 do not send it.
+ * than 1.0.0 do not send it.
  */
 export function status() {
   return sendCommand({ command: "status" }, (r) => r.type === "status");
@@ -210,7 +210,7 @@ export function status() {
 
 /**
  * Requests the URL of a PAC that answers "direct connection" while the host lives.
- * Hosts older than 0.3.0 do not have it and the promise is rejected.
+ * Hosts older than 1.0.0 do not have it and the promise is rejected.
  */
 export function directPac() {
   return sendCommand({ command: "directPac" }, (r) => r.type === "pac" || r.type === "error");
