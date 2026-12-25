@@ -79,7 +79,7 @@ type OutgoingMessage struct {
 	Running     bool   `json:"running,omitempty"`
 	ProfileName string `json:"profileName,omitempty"`
 	// Handshake: "pending" or "done"; only in status with the tunnel active. Hosts
-	// older than 0.3.0 do not send it and the extension reads that as "unknown".
+	// older than 1.0.0 do not send it and the extension reads that as "unknown".
 	Handshake string `json:"handshake,omitempty"`
 
 	// pac

@@ -62,7 +62,7 @@ Queries the current state of the tunnel.
 
 ### `directPac`
 
-Requests a PAC that answers "direct connection" while the host lives (since 0.3.0).
+Requests a PAC that answers "direct connection" while the host lives (since 1.0.0).
 
 ```json
 { "command": "directPac" }
@@ -108,7 +108,7 @@ Current state.
 }
 ```
 
-`handshake` is `pending` until the server responds and `done` afterwards. It only appears with the tunnel active, and since host 0.3.0.
+`handshake` is `pending` until the server responds and `done` afterwards. It only appears with the tunnel active, and since host 1.0.0.
 
 ### `pac`
 
