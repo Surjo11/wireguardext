@@ -25,6 +25,7 @@ body { width: 340px; }
 .screen.connected { color: var(--accent); }
 /* Shorter, so that the longest error fits in the 600px that the browser allows. */
 .screen.failed { height: 116px; color: var(--danger); }
+.screen.failed .message { top: 26px; }
 
 .content { padding: 12px 20px 10px; }
 
