@@ -1,0 +1,81 @@
+/* arcade.css — Retro arcade look shared by all the extension's pages. */
+
+:root {
+  color-scheme: dark;
+  --bg: #0d1410;
+  --bg-screen: #08100b;
+  --bg-elev: #101a14;
+  --bg-field: #14211a;
+  --border: #2f5a3d;
+  --text: #d9ffe3;
+  --text-dim: #7fae8d;
+  --accent: #5dff8f;
+  --on-accent: #062010;
+  --coin: #ffe66b;
+  --danger: #ff8d7a;
+  --danger-border: #8a4438;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--coin); outline-offset: 2px; }
+
+.btn {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--bg-field);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:active:not(:disabled) { transform: translateY(2px); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover:not(:disabled) { border-color: var(--text); background: #93ffb4; }
+.btn-danger { border-color: var(--danger-border); color: var(--danger); }
+.btn-danger:hover:not(:disabled) { border-color: var(--danger); }
+
+.link {
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+.link:hover { text-decoration: underline; }
+
+/* Pixel invader (see invader.js), coloured with "color":
+   green (--accent) when connected, yellow (--coin) when not, red (--danger) on error. */
+.invader { display: block; width: 66px; height: 48px; fill: currentColor; }
+.invader.moving { animation: invader-hop 0.5s steps(2) infinite; }
+@keyframes invader-hop { to { transform: translateY(-8px); } }
+
+/* Dashed ground line that scrolls while "moving". */
+.ground { height: 4px; overflow: hidden; }
+.ground::before {
+  content: "";
+  display: block;
+  height: 100%;
+  margin-right: -32px;
+  background: repeating-linear-gradient(90deg, var(--border) 0 16px, transparent 16px 32px);
+}
+.ground.moving::before { animation: ground-scroll 1s linear infinite; }
+@keyframes ground-scroll { to { transform: translateX(-32px); } }
+
+.blink { animation: blink 1s steps(2, jump-none) infinite; }
+@keyframes blink { to { opacity: 0.25; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; }
+}

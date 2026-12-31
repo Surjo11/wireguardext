@@ -30,15 +30,6 @@
     "message": "Sin perfiles — configura uno",
     "description": "Opción placeholder del selector cuando no hay perfiles."
   },
-  "btn_connect": {
-    "message": "Conectar"
-  },
-  "btn_disconnect": {
-    "message": "Desconectar"
-  },
-  "btn_retry": {
-    "message": "Reintentar"
-  },
   "btn_configure": {
     "message": "Configurar perfiles",
     "description": "Enlace del pie hacia la página de opciones."
@@ -309,5 +300,52 @@
   "fallback_profile": {
     "message": "perfil",
     "description": "Nombre de fichero alternativo cuando un perfil no tiene nombre."
+  },
+  "arcade_status_off": {
+    "message": "JUEGO EN PAUSA"
+  },
+  "arcade_status_connecting": {
+    "message": "CARGANDO…"
+  },
+  "arcade_status_connected": {
+    "message": "EN JUEGO"
+  },
+  "arcade_status_failed": {
+    "message": "FIN DEL JUEGO"
+  },
+  "arcade_screen_off": {
+    "message": "PULSA JUGAR"
+  },
+  "arcade_screen_connecting": {
+    "message": "¡PREPÁRATE!"
+  },
+  "arcade_screen_failed": {
+    "message": "¿CONTINUAR?"
+  },
+  "arcade_empty_slot": {
+    "message": "HUECO LIBRE"
+  },
+  "arcade_add_profile": {
+    "message": "+ Añadir perfil"
+  },
+  "arcade_score": {
+    "message": "PUNTOS $points$",
+    "placeholders": {
+      "points": {
+        "content": "$1"
+      }
+    }
+  },
+  "arcade_btn_connect": {
+    "message": "> JUGAR (conectar)"
+  },
+  "arcade_btn_disconnect": {
+    "message": "|| PARAR (desconectar)"
+  },
+  "arcade_btn_cancel": {
+    "message": "X CANCELAR"
+  },
+  "arcade_btn_retry": {
+    "message": "> CONTINUAR (reintentar)"
   }
 }

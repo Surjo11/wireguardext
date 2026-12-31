@@ -30,15 +30,6 @@
     "message": "No profiles — configure one",
     "description": "Placeholder option in the profile selector when none exist."
   },
-  "btn_connect": {
-    "message": "Connect"
-  },
-  "btn_disconnect": {
-    "message": "Disconnect"
-  },
-  "btn_retry": {
-    "message": "Try again"
-  },
   "btn_configure": {
     "message": "Configure profiles",
     "description": "Footer link to the options page."
@@ -309,5 +300,52 @@
   "fallback_profile": {
     "message": "profile",
     "description": "Fallback filename when a profile has no name."
+  },
+  "arcade_status_off": {
+    "message": "GAME PAUSED"
+  },
+  "arcade_status_connecting": {
+    "message": "LOADING…"
+  },
+  "arcade_status_connected": {
+    "message": "PLAYER ON"
+  },
+  "arcade_status_failed": {
+    "message": "GAME OVER"
+  },
+  "arcade_screen_off": {
+    "message": "PRESS START"
+  },
+  "arcade_screen_connecting": {
+    "message": "GET READY!"
+  },
+  "arcade_screen_failed": {
+    "message": "CONTINUE?"
+  },
+  "arcade_empty_slot": {
+    "message": "EMPTY SLOT"
+  },
+  "arcade_add_profile": {
+    "message": "+ Add profile"
+  },
+  "arcade_score": {
+    "message": "SCORE $points$",
+    "placeholders": {
+      "points": {
+        "content": "$1"
+      }
+    }
+  },
+  "arcade_btn_connect": {
+    "message": "> START (connect)"
+  },
+  "arcade_btn_disconnect": {
+    "message": "|| STOP (disconnect)"
+  },
+  "arcade_btn_cancel": {
+    "message": "X CANCEL"
+  },
+  "arcade_btn_retry": {
+    "message": "> CONTINUE (try again)"
   }
 }
