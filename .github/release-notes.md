@@ -8,12 +8,28 @@ WireGuardExt sends your browser's traffic through your own WireGuard server, whi
 
 This is a fork of [yoprogramo/wireguardext](https://github.com/yoprogramo/wireguardext), based on its version 0.2.8.
 
-## What this version adds to the original
+## New in 1.1.0
+
+- **Retro arcade look:** the popup is now a small game screen with a pixel alien and a score that counts the seconds you have been connected.
+- **The alien's color is your status:** green when connected, yellow when not connected and red when something failed.
+- **Profiles as player cards:** the profiles page shows which one is connected, with an empty slot to add another.
+- **Always dark:** the extension no longer follows the browser's light theme.
+
+Connecting, blocking and your profiles work as before.
+
+### Updating from 1.0.0
+
+1. Download `wireguardext-extension-v….zip` below and extract it over the folder you loaded in the browser, replacing the files.
+2. Restart the browser.
+
+Your profiles stay. You do not need to install the helper program again, because it works the same as in 1.0.0.
+
+## What this fork adds to the original
 
 - **Auto-connect:** your last used profile connects when the browser opens.
 - **Block until connected:** an optional switch that holds pages until the VPN is up, then reloads only the tabs that failed.
 - **Easy way back:** Disconnect always returns you to your normal connection.
-- **New popup:** shows how long you have been connected and to which server, with light and dark themes.
+- **New popup:** shows how long you have been connected and to which server.
 - **A real "Connected":** it waits for the VPN server to respond before saying so.
 - **Protection if the VPN drops:** pages stay blocked until you choose what to do.
 

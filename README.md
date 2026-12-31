@@ -27,12 +27,12 @@ Version **1.0.0** adds all of this to version 0.2.8 of the original project:
 - **Auto-connect**: your last used profile connects when the browser opens. It keeps trying for about 20 seconds, in case the network is not ready yet.
 - **Block until connected**: an optional switch that holds pages until the VPN is up, then reloads only the tabs that failed.
 - **Easy way back to the normal connection**: Disconnect always returns to it and stays there until you open the browser again. If the VPN fails while pages are blocked, you choose between **Try again** and **Use normal connection**.
-- **New popup**: shows how long you have been connected, the server and the local proxy, along with the profile selector and both switches. It follows the browser's light or dark theme.
+- **New popup**: shows how long you have been connected, the server and the local proxy, along with the profile selector and both switches.
 - **A real "Connected"**: it waits for the VPN server to respond before saying so.
 - **Protection if the VPN drops**: if the helper program stops while you are connected, pages stay blocked until you choose what to do.
 - **Ready-made downloads** for Windows, macOS and Linux, with a one-command installer for the helper program.
 
-The next version also adds **a retro arcade look** to the popup and the other pages, with your profiles as player cards. The alien's color tells you the status: green when connected, yellow when not connected and red when something failed.
+Version **1.1.0** adds **a retro arcade look** to the popup and the other pages, with your profiles as player cards. The alien's color tells you the status: green when connected, yellow when not connected and red when something failed.
 
 The README, documentation, code comments and messages have also been translated from Spanish to English. The extension itself still includes a Spanish translation, used when the browser is set to Spanish.
 
