@@ -1,120 +1,111 @@
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --bg-elev: #f5f5f5;
-  --border: #d9d9d9;
-  --text: #1c1c1c;
-  --text-dim: #636363;
-  --accent: #1f6fcf;
-  --danger: #c62828;
-  --success: #23803a;
-  --warn: #9a5b00;
+/* popup.css — Popup layout. Colours and shared pieces come from lib/arcade.css. */
+
+body { width: 340px; }
+
+/* Game screen */
+.screen {
+  position: relative;
+  height: 132px;
+  padding: 10px 20px;
+  overflow: hidden;
+  background: var(--bg-screen);
+  color: var(--coin);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1a1a1a;
-    --bg-elev: #222222;
-    --border: #3a3a3a;
-    --text: #ededed;
-    --text-dim: #a3a3a3;
-    --accent: #6aaaf5;
-    --danger: #ff8a80;
-    --success: #55b85a;
-    --warn: #e5a94f;
-  }
+.scoreboard { display: flex; justify-content: space-between; color: var(--text-dim); }
+.lives { color: var(--danger); }
+.message {
+  position: absolute;
+  inset: 34px 0 auto;
+  color: var(--coin);
+  text-align: center;
 }
+.screen .invader { position: absolute; bottom: 17px; left: calc(50% - 33px); }
+.screen .ground { position: absolute; inset: auto 0 9px; }
 
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
+.screen.connected { color: var(--accent); }
+/* Shorter, so that the longest error fits in the 600px that the browser allows. */
+.screen.failed { height: 116px; color: var(--danger); }
 
-body {
-  width: 340px;
-  margin: 0;
-  padding: 18px 20px 14px;
-  font: 14px/1.4 "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-}
-
-button, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.content { padding: 12px 20px 10px; }
 
 .header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 8px;
 }
-.header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+.header h1 { margin: 0; font-size: 17px; }
 
-.status { font-weight: 600; color: var(--text-dim); }
-.status.connected { color: var(--success); }
-.status.connecting { color: var(--warn); }
+.status { color: var(--coin); font-weight: 700; text-align: right; }
+.status.connected { color: var(--accent); }
 .status.failed { color: var(--danger); }
 
-.details { margin: 0 0 18px; padding: 4px 16px; }
+.details { margin: 0 0 10px; }
 .details div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 5px 0;
+  padding: 3px 0;
 }
 .details dt { flex: none; color: var(--text-dim); }
 .details dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; }
 
-.note { margin: 0 0 18px; color: var(--text-dim); }
+.note { margin: 0 0 12px; color: var(--text-dim); }
 
 .warning, .host-missing {
-  margin-bottom: 18px;
-  padding: 10px 12px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-elev);
+  background: var(--bg-field);
   overflow-wrap: anywhere;
 }
 .warning { border-color: var(--danger); }
 .warning strong { display: block; color: var(--danger); }
-.host-missing p { margin: 4px 0 6px; color: var(--text-dim); }
+/* The warning already says that the host is missing. */
+.warning:not([hidden]) ~ .host-missing strong { display: none; }
+.host-missing p { margin: 0 0 4px; color: var(--text-dim); }
 
-.field-label { display: block; margin-bottom: 6px; color: var(--text-dim); }
+.field-label { display: block; margin-bottom: 5px; color: var(--text-dim); }
 
-.select, .btn {
-  width: 100%;
-  height: 44px;
-  margin-bottom: 14px;
+.select, .content .btn { width: 100%; min-height: 40px; margin-bottom: 10px; }
+.select {
+  padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
+  background: var(--bg-field);
+  font-size: 14px;
 }
-.select { padding: 0 14px; background: var(--bg-elev); font-size: 16px; }
+.content .btn { font-size: 14px; }
 
-.btn {
-  background: transparent;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.btn:hover:not(:disabled) { background: var(--bg-elev); }
-.btn:disabled { opacity: 0.5; cursor: default; }
-
-.switches { border-top: 1px solid var(--border); }
 .switches label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 46px;
-  border-bottom: 1px solid var(--border);
+  min-height: 36px;
   cursor: pointer;
 }
 .switches label:has(:disabled) { color: var(--text-dim); cursor: default; }
-.switches input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
-
-.footer { padding-top: 12px; text-align: center; }
-.link {
-  padding: 2px;
-  border: none;
-  background: none;
-  color: var(--accent);
-  cursor: pointer;
+.switches input {
+  position: relative;
+  width: 38px;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: var(--border);
+  cursor: inherit;
 }
-.link:hover { text-decoration: underline; }
+.switches input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  background: var(--text);
+}
+.switches input:checked { background: var(--accent); }
+.switches input:checked::after { left: 21px; background: var(--on-accent); }
+.switches input:disabled { opacity: 0.5; }
+
+.footer { padding-top: 6px; text-align: center; }

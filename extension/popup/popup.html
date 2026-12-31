@@ -2,53 +2,66 @@
 <html>
 <head>
   <meta charset="UTF-8" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="stylesheet" href="../lib/arcade.css" />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <header class="header">
-    <h1 data-i18n="popup_title">WireGuardExt</h1>
-    <span id="status" class="status" role="status"></span>
-  </header>
-
-  <dl id="details" class="details" hidden>
-    <div><dt data-i18n="row_connected_for">Connected for</dt><dd id="connected-for"></dd></div>
-    <div><dt data-i18n="row_server">Server</dt><dd id="server"></dd></div>
-    <div><dt data-i18n="row_local_proxy">Local proxy</dt><dd id="local-proxy"></dd></div>
-  </dl>
-  <p id="note" class="note" hidden></p>
-  <div id="warning" class="warning" role="alert" hidden>
-    <strong id="warning-reason"></strong>
-    <span id="warning-effect"></span>
+  <!-- Decorative: everything it says is also in the text below. -->
+  <div id="screen" class="screen" aria-hidden="true">
+    <div class="scoreboard">
+      <span id="score"></span>
+      <span id="lives" class="lives"></span>
+    </div>
+    <div id="message" class="message"></div>
+    <div id="ground" class="ground"></div>
   </div>
 
-  <!-- Native host not installed: the component must be installed separately. -->
-  <div id="host-missing" class="host-missing" hidden>
-    <strong data-i18n="host_missing_title">Host component not installed</strong>
-    <p data-i18n="host_missing_desc">WireGuardExt needs a small companion app to route traffic. Install it, then reload this popup.</p>
-    <button id="btn-install-host" class="link" data-i18n="host_missing_cta">Install the host component</button>
-  </div>
+  <main class="content">
+    <header class="header">
+      <h1 data-i18n="popup_title">WireGuardExt</h1>
+      <span id="status" class="status" role="status"></span>
+    </header>
 
-  <label class="field-label" for="profile-select" data-i18n="popup_profile">Profile</label>
-  <select id="profile-select" class="select"></select>
+    <dl id="details" class="details" hidden>
+      <div><dt data-i18n="row_connected_for">Connected for</dt><dd id="connected-for"></dd></div>
+      <div><dt data-i18n="row_server">Server</dt><dd id="server"></dd></div>
+      <div><dt data-i18n="row_local_proxy">Local proxy</dt><dd id="local-proxy"></dd></div>
+    </dl>
+    <p id="note" class="note" hidden></p>
+    <div id="warning" class="warning" role="alert" hidden>
+      <strong id="warning-reason"></strong>
+      <span id="warning-effect"></span>
+    </div>
 
-  <button id="btn-toggle" class="btn" disabled></button>
-  <button id="btn-normal" class="btn" data-i18n="btn_use_normal" hidden>Use normal connection</button>
+    <!-- Native host not installed: the component must be installed separately. -->
+    <div id="host-missing" class="host-missing" hidden>
+      <strong data-i18n="host_missing_title">Host component not installed</strong>
+      <p data-i18n="host_missing_desc">WireGuardExt needs a small companion app to route traffic. Install it, then reload this popup.</p>
+      <button id="btn-install-host" class="link" data-i18n="host_missing_cta">Install the host component</button>
+    </div>
 
-  <div class="switches">
-    <label data-i18n-title="auto_connect_hint">
-      <span data-i18n="auto_connect">Auto-connect</span>
-      <input id="auto-connect" type="checkbox" />
-    </label>
-    <label data-i18n-title="block_until_connected_hint">
-      <span data-i18n="block_until_connected">Block until connected</span>
-      <input id="block-until-connected" type="checkbox" />
-    </label>
-  </div>
+    <label class="field-label" for="profile-select" data-i18n="popup_profile">Profile</label>
+    <select id="profile-select" class="select"></select>
 
-  <footer class="footer">
-    <button id="btn-options" class="link" data-i18n="btn_configure">Configure profiles</button>
-  </footer>
+    <button id="btn-toggle" class="btn" disabled></button>
+    <button id="btn-normal" class="btn" data-i18n="btn_use_normal" hidden>Use normal connection</button>
+
+    <div class="switches">
+      <label data-i18n-title="auto_connect_hint">
+        <span data-i18n="auto_connect">Auto-connect</span>
+        <input id="auto-connect" type="checkbox" />
+      </label>
+      <label data-i18n-title="block_until_connected_hint">
+        <span data-i18n="block_until_connected">Block until connected</span>
+        <input id="block-until-connected" type="checkbox" />
+      </label>
+    </div>
+
+    <footer class="footer">
+      <button id="btn-options" class="link" data-i18n="btn_configure">Configure profiles</button>
+    </footer>
+  </main>
 
   <script type="module" src="popup.js"></script>
 </body>

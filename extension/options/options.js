@@ -3,6 +3,7 @@ import * as storage from "../lib/storage.js";
 import { validateProfile } from "../lib/validate.js";
 import { importConfFiles, profileToConf } from "../lib/conf.js";
 import { applyI18n, t } from "../lib/i18n.js";
+import { createInvader } from "../lib/invader.js";
 
 // Translate the static strings in the HTML.
 applyI18n(document);
@@ -18,18 +19,24 @@ const form = $("profile-form");
 // --- List rendering ---
 
 async function renderList() {
-  const profiles = await storage.getProfiles();
+  const [profiles, conn] = await Promise.all([storage.getProfiles(), storage.getConnection()]);
   profileList.innerHTML = "";
   emptyHint.classList.toggle("hidden", profiles.length > 0);
 
   for (const p of profiles) {
     const li = document.createElement("li");
-    li.className = "profile-item";
+    const connected = conn?.phase === "connected" && conn.profileId === p.id;
+    li.className = connected ? "profile-item connected" : "profile-item";
+
+    const invader = createInvader();
+    invader.classList.toggle("moving", connected);
 
     const info = document.createElement("div");
+    info.className = "info";
     info.innerHTML = `
       <div class="name">${escapeHtml(p.name)}</div>
       <div class="meta">${escapeHtml(p.peer?.endpoint ?? "")} · ${escapeHtml(p.interface?.address ?? "")}</div>
+      <div class="state">${escapeHtml(t(connected ? "arcade_status_connected" : "arcade_profile_ready"))}</div>
     `;
 
     const actions = document.createElement("div");
@@ -52,7 +59,7 @@ async function renderList() {
     delBtn.addEventListener("click", () => removeProfile(p));
 
     actions.append(editBtn, exportBtn, delBtn);
-    li.append(info, actions);
+    li.append(invader, info, actions);
     profileList.append(li);
   }
 }
@@ -222,3 +229,4 @@ function sanitizeFilename(name) {
 
 // --- Init ---
 renderList();
+storage.onConnectionChanged(renderList);
