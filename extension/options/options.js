@@ -23,10 +23,17 @@ async function renderList() {
   profileList.innerHTML = "";
   emptyHint.classList.toggle("hidden", profiles.length > 0);
 
-  for (const p of profiles) {
-    const li = document.createElement("li");
+  for (const [i, p] of profiles.entries()) {
     const connected = conn?.phase === "connected" && conn.profileId === p.id;
+    const li = document.createElement("li");
     li.className = connected ? "profile-item connected" : "profile-item";
+
+    const top = document.createElement("div");
+    top.className = "player";
+    top.innerHTML = `
+      <span>P${i + 1}</span>
+      <span class="state">${escapeHtml(t(connected ? "status_connected" : "status_disconnected"))}</span>
+    `;
 
     const invader = createInvader();
     invader.classList.toggle("moving", connected);
@@ -35,8 +42,8 @@ async function renderList() {
     info.className = "info";
     info.innerHTML = `
       <div class="name">${escapeHtml(p.name)}</div>
-      <div class="meta">${escapeHtml(p.peer?.endpoint ?? "")} · ${escapeHtml(p.interface?.address ?? "")}</div>
-      <div class="state">${escapeHtml(t(connected ? "arcade_status_connected" : "arcade_profile_ready"))}</div>
+      <div class="meta">${escapeHtml(p.peer?.endpoint ?? "")}</div>
+      <div class="meta">${escapeHtml(p.interface?.address ?? "")}</div>
     `;
 
     const actions = document.createElement("div");
@@ -59,9 +66,28 @@ async function renderList() {
     delBtn.addEventListener("click", () => removeProfile(p));
 
     actions.append(editBtn, exportBtn, delBtn);
-    li.append(invader, info, actions);
+    li.append(top, invader, info, actions);
     profileList.append(li);
   }
+  profileList.append(createEmptySlot());
+}
+
+/** Last card of the list: a shortcut to create a profile. */
+function createEmptySlot() {
+  const li = document.createElement("li");
+  li.className = "profile-item empty-slot";
+
+  const label = document.createElement("div");
+  label.className = "slot-label";
+  label.textContent = t("arcade_empty_slot");
+
+  const addBtn = document.createElement("button");
+  addBtn.className = "btn btn-sm";
+  addBtn.textContent = t("arcade_add_profile");
+  addBtn.addEventListener("click", () => showForm(null));
+
+  li.append(label, addBtn);
+  return li;
 }
 
 function escapeHtml(s) {

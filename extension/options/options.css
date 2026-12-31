@@ -5,7 +5,7 @@
 .topbar .ground { margin: 14px -32px 0; }
 .subtitle { margin: 4px 0 0; color: var(--text-dim); font-size: 13px; }
 
-main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
 
 section { margin-bottom: 32px; }
 
@@ -23,25 +23,44 @@ section { margin-bottom: 32px; }
   outline-offset: 4px;
 }
 
-.profile-list { list-style: none; padding: 0; margin: 0; }
+.profile-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .profile-item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
+  min-width: 0;
+  min-height: 210px;
+  padding: 14px;
   background: var(--bg-elev);
-  border: 1px solid var(--border);
-  margin-bottom: 8px;
+  border: 2px solid var(--border);
+  text-align: center;
 }
 .profile-item.connected { border-color: var(--accent); }
-.profile-item .invader { flex: none; width: 44px; height: 32px; }
-.profile-item .invader, .state { color: var(--coin); }
-.profile-item.connected .invader, .connected .state { color: var(--accent); }
-.profile-item .info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.profile-item .name { font-weight: 700; }
-.state { font-size: 12px; }
-.profile-item .meta { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
-.profile-item .actions { display: flex; gap: 8px; }
+.player {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.state { font-weight: 700; text-transform: uppercase; }
+.profile-item .invader { margin: 16px 0 14px; }
+.state, .profile-item .invader { color: var(--coin); }
+.connected .state, .profile-item.connected .invader { color: var(--accent); }
+.info { width: 100%; margin-bottom: 14px; overflow-wrap: anywhere; }
+.info .name { margin-bottom: 4px; font-size: 14px; font-weight: 700; }
+.info .meta { color: var(--text-dim); font-size: 12px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: auto; }
+
+.empty-slot { justify-content: center; border-style: dashed; }
+.slot-label { margin-bottom: 12px; color: var(--coin); }
 
 .hidden { display: none !important; }
 .empty-hint { color: var(--text-dim); text-align: center; padding: 32px; }

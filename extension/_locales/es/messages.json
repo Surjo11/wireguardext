@@ -322,8 +322,11 @@
   "arcade_screen_failed": {
     "message": "¿CONTINUAR?"
   },
-  "arcade_profile_ready": {
-    "message": "LISTO"
+  "arcade_empty_slot": {
+    "message": "HUECO LIBRE"
+  },
+  "arcade_add_profile": {
+    "message": "+ Añadir perfil"
   },
   "arcade_score": {
     "message": "PUNTOS $points$",

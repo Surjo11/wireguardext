@@ -32,7 +32,7 @@ Version **1.0.0** adds all of this to version 0.2.8 of the original project:
 - **Protection if the VPN drops**: if the helper program stops while you are connected, pages stay blocked until you choose what to do.
 - **Ready-made downloads** for Windows, macOS and Linux, with a one-command installer for the helper program.
 
-The next version also adds **a retro arcade look** to the popup and the other pages. The alien's color tells you the status: green when connected, yellow when not connected and red when something failed.
+The next version also adds **a retro arcade look** to the popup and the other pages, with your profiles as player cards. The alien's color tells you the status: green when connected, yellow when not connected and red when something failed.
 
 The README, documentation, code comments and messages have also been translated from Spanish to English. The extension itself still includes a Spanish translation, used when the browser is set to Spanish.
 

@@ -322,8 +322,11 @@
   "arcade_screen_failed": {
     "message": "CONTINUE?"
   },
-  "arcade_profile_ready": {
-    "message": "READY"
+  "arcade_empty_slot": {
+    "message": "EMPTY SLOT"
+  },
+  "arcade_add_profile": {
+    "message": "+ Add profile"
   },
   "arcade_score": {
     "message": "SCORE $points$",

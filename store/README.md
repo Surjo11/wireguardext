@@ -12,9 +12,9 @@ They are kept in this folder under these names:
 
 | File | What to show | How to get it |
 |---|---|---|
-| `screenshots/01-popup-connected.png` | The popup with a connected profile (green "Connected" status, connection details, "Disconnect" button). | Set up a real profile, connect it and capture only the popup. |
-| `screenshots/02-popup-disconnected.png` | The popup while disconnected, with the profile selector and the "Connect" button. | Disconnect and capture the popup. |
-| `screenshots/03-options-list.png` | The options page with 2–3 profiles in the list (shows endpoints and addresses). | `chrome-extension://<id>/options/options.html` with several profiles created. |
+| `screenshots/01-popup-connected.png` | The popup with a connected profile (green "PLAYER ON" status, connection details, "STOP (disconnect)" button). | Set up a real profile, connect it and capture only the popup. |
+| `screenshots/02-popup-disconnected.png` | The popup while disconnected, with the profile selector and the "START (connect)" button. | Disconnect and capture the popup. |
+| `screenshots/03-options-list.png` | The options page with 2–3 profile cards (shows endpoints and addresses). | `chrome-extension://<id>/options/options.html` with several profiles created. |
 | `screenshots/04-options-form.png` | The profile editing form (PrivateKey, Address, Endpoint, AllowedIPs… fields). | Click "+ New profile" or "Edit" and capture the completed form. |
 | `screenshots/05-onboarding.png` (optional) | The onboarding page with the host install command (a single command for the user's OS) and the check button. | Open the popup without the host installed → "Install the host component" → capture the tab. |
 
